@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App X — User Flows</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0A0A0F;
+    color: #E0E0E8;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px 100px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .page-tag {
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .page-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .page-sub {
+    font-size: 13px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Flow Section */
+  .flow-section {
+    max-width: 900px;
+    margin: 0 auto 80px;
+  }
+
+  .flow-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .flow-number {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #00D2B4;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    background: rgba(0, 210, 180, 0.08);
+    border: 1px solid rgba(0, 210, 180, 0.15);
+    border-radius: 6px;
+  }
+
+  .flow-number.degen {
+    color: #FF3B5C;
+    background: rgba(255, 59, 92, 0.08);
+    border-color: rgba(255, 59, 92, 0.15);
+  }
+
+  .flow-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .flow-desc {
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  /* Flow diagram */
+  .flow-diagram {
+    position: relative;
+  }
+
+  /* Flow row */
+  .flow-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 0;
+    position: relative;
+  }
+
+  /* Timeline */
+  .timeline-col {
+    width: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .timeline-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #00D2B4;
+    box-shadow: 0 0 8px rgba(0, 210, 180, 0.4);
+    flex-shrink: 0;
+    z-index: 2;
+    margin-top: 18px;
+  }
+
+  .timeline-dot.action { background: #FFB800; box-shadow: 0 0 8px rgba(255, 184, 0, 0.4); }
+  .timeline-dot.decision { background: #8B5CF6; box-shadow: 0 0 8px rgba(139, 92, 246, 0.4); border-radius: 3px; transform: rotate(45deg); }
+  .timeline-dot.result { background: #4A9EFF; box-shadow: 0 0 8px rgba(74, 158, 255, 0.4); }
+  .timeline-dot.degen { background: #FF3B5C; box-shadow: 0 0 8px rgba(255, 59, 92, 0.4); }
+  .timeline-dot.widget { background: #FFB800; box-shadow: 0 0 8px rgba(255, 184, 0, 0.4); border-radius: 4px; }
+
+  .timeline-line {
+    width: 2px;
+    flex: 1;
+    min-height: 20px;
+    background: #1A1A25;
+    z-index: 1;
+  }
+
+  .timeline-line.green { background: linear-gradient(180deg, rgba(0,210,180,0.3), #1A1A25); }
+  .timeline-line.degen-line { background: linear-gradient(180deg, rgba(255,59,92,0.3), #1A1A25); }
+
+  /* Flow card */
+  .flow-card {
+    flex: 1;
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .flow-card::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 22px;
+    width: 16px;
+    height: 2px;
+    background: #1A1A25;
+  }
+
+  .flow-card.screen {
+    border-left: 3px solid #00D2B4;
+  }
+
+  .flow-card.action-card {
+    border-left: 3px solid #FFB800;
+  }
+
+  .flow-card.decision-card {
+    border-left: 3px solid #8B5CF6;
+    background: linear-gradient(135deg, #111118 0%, #14121F 100%);
+  }
+
+  .flow-card.result-card {
+    border-left: 3px solid #4A9EFF;
+  }
+
+  .flow-card.degen-card {
+    border-left: 3px solid #FF3B5C;
+    background: linear-gradient(135deg, #111118 0%, #15101A 100%);
+  }
+
+  .flow-card.widget-card {
+    border-left: 3px solid #FFB800;
+    background: linear-gradient(135deg, #111118 0%, #18160F 100%);
+  }
+
+  .card-type {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .card-type.screen-type { color: #00D2B4; }
+  .card-type.action-type { color: #FFB800; }
+  .card-type.decision-type { color: #8B5CF6; }
+  .card-type.result-type { color: #4A9EFF; }
+  .card-type.degen-type { color: #FF3B5C; }
+  .card-type.widget-type { color: #FFB800; }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: #777;
+    line-height: 1.5;
+  }
+
+  .card-desc strong { color: #ccc; }
+
+  .card-details {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .detail-chip {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #0A0A12;
+    border: 1px solid #1A1A25;
+    color: #666;
+  }
+
+  .detail-chip.tap { color: #00D2B4; border-color: rgba(0,210,180,0.15); }
+  .detail-chip.auto { color: #8B5CF6; border-color: rgba(139,92,246,0.15); }
+  .detail-chip.ai { color: #FFB800; border-color: rgba(255,184,0,0.15); }
+  .detail-chip.data { color: #4A9EFF; border-color: rgba(74,158,255,0.15); }
+
+  /* Branch indicator */
+  .branch-container {
+    margin: 8px 0 8px 60px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .branch-card {
+    flex: 1;
+    background: #0F0F18;
+    border: 1px solid #1A1A25;
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+  }
+
+  .branch-card.yes {
+    border-color: rgba(0,210,180,0.2);
+  }
+
+  .branch-card.no {
+    border-color: rgba(255,184,0,0.2);
+  }
+
+  .branch-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .branch-label.yes-label { color: #00D2B4; }
+  .branch-label.no-label { color: #FFB800; }
+
+  .branch-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ccc;
+    margin-bottom: 4px;
+  }
+
+  .branch-desc {
+    font-size: 11px;
+    color: #555;
+    line-height: 1.4;
+  }
+
+  /* Connector arrow between branches */
+  .flow-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0;
+    margin-left: 60px;
+  }
+
+  .connector-arrow {
+    font-size: 11px;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 2px;
+  }
+
+  /* Section divider */
+  .section-divider {
+    width: 60px;
+    height: 1px;
+    background: #1A1A25;
+    margin: 60px auto;
+  }
+
+  /* Legend */
+  .legend {
+    max-width: 900px;
+    margin: 0 auto 60px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px 24px;
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+  }
+
+  .legend-title {
+    width: 100%;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-dot.diamond { border-radius: 2px; transform: rotate(45deg); }
+  .legend-dot.square { border-radius: 3px; }
+
+  .legend-label {
+    font-size: 11px;
+    color: #777;
+  }
+
+  /* Loop indicator */
+  .loop-indicator {
+    margin: 12px 0 12px 60px;
+    padding: 10px 16px;
+    background: rgba(0, 210, 180, 0.04);
+    border: 1px dashed rgba(0, 210, 180, 0.15);
+    border-radius: 10px;
+    font-size: 11px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  .loop-indicator.degen-loop {
+    background: rgba(255, 59, 92, 0.04);
+    border-color: rgba(255, 59, 92, 0.15);
+    color: #FF3B5C;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-tag">App X / Step 2</div>
+  <div class="page-title">Core User Flows</div>
+  <div class="page-sub">every tap, every screen, every decision point</div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-title">Legend</div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background: #00D2B4;"></div>
+    <div class="legend-label">Screen / View</div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background: #FFB800;"></div>
+    <div class="legend-label">User Action</div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot diamond" style="background: #8B5CF6;"></div>
+    <div class="legend-label">Decision Point</div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background: #4A9EFF;"></div>
+    <div class="legend-label">System Response / AI</div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot square" style="background: #FFB800;"></div>
+    <div class="legend-label">Widget Interaction</div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background: #FF3B5C;"></div>
+    <div class="legend-label">Degen Mode</div>
+  </div>
+</div>
+
+<!-- ==================== FLOW 1 ==================== -->
+<div class="flow-section">
+  <div class="flow-header">
+    <div class="flow-number">FLOW 01</div>
+    <div class="flow-title">Morning → Training Confirmation → Pre-Fuel</div>
+  </div>
+  <div class="flow-desc">The daily ritual. Wake up, open the app, know exactly where you stand and what to do about it. The entire app reorganizes around your confirmed training time.</div>
+
+  <div class="flow-diagram">
+
+    <!-- Step 1: Open App -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line green"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">User Action</div>
+        <div class="card-title">Open App</div>
+        <div class="card-desc">User wakes up, taps the app icon. Wearable has already synced overnight data (sleep, HRV, RHR, respiratory rate).</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap</span>
+          <span class="detail-chip auto">auto-sync overnight</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Morning Check-In -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Screen</div>
+        <div class="card-title">Morning Check-In</div>
+        <div class="card-desc">2–3 contextual questions based on what happened yesterday. Questions adapt to context — training day, rest day, degen night. <strong>Never more than 3 questions, never more than 1 tap per question.</strong></div>
+        <div class="card-details">
+          <span class="detail-chip ai">AI-generated questions</span>
+          <span class="detail-chip tap">2-3 taps total</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Branch: What questions? -->
+    <div class="branch-container">
+      <div class="branch-card yes">
+        <div class="branch-label yes-label">After Training Day</div>
+        <div class="branch-title">"Are you sore today?"</div>
+        <div class="branch-desc">Yes / A little / No — feeds into recovery model. If sore + green recovery, AI adjusts: "good on paper but your body says otherwise"</div>
+      </div>
+      <div class="branch-card yes">
+        <div class="branch-label yes-label">After Degen Night</div>
+        <div class="branch-title">"How are you feeling?"</div>
+        <div class="branch-desc">Wrecked / Rough / Okay / Somehow fine — calibrates personal resilience profile over time</div>
+      </div>
+      <div class="branch-card yes">
+        <div class="branch-label yes-label">Normal Day</div>
+        <div class="branch-title">"How's your energy?"</div>
+        <div class="branch-desc">Low / Okay / Great — quick subjective data point layered on biometrics</div>
+      </div>
+    </div>
+
+    <!-- Step 3: Training Confirmation -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot decision"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card decision-card">
+        <div class="card-type decision-type">Decision Point</div>
+        <div class="card-title">Training Day Confirmation</div>
+        <div class="card-desc">App knows your schedule. <strong>"Day 3 today — Leg Day. Are we doing this?"</strong> User confirms yes or no.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap to confirm</span>
+          <span class="detail-chip data">pulls from schedule</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Branch: Yes / No -->
+    <div class="branch-container">
+      <div class="branch-card yes">
+        <div class="branch-label yes-label">Yes — Training Today</div>
+        <div class="branch-title">"What time?"</div>
+        <div class="branch-desc">User selects time (e.g. 2:00 PM). This becomes the anchor — the entire app reorganizes around this timestamp.</div>
+      </div>
+      <div class="branch-card no">
+        <div class="branch-label no-label">No — Rest Day</div>
+        <div class="branch-title">Dashboard loads normally</div>
+        <div class="branch-desc">Recovery focus. AI suggests mobility work, shows sleep debt status, nutrition still tracks but no pre-fuel urgency.</div>
+      </div>
+    </div>
+
+    <!-- Step 4: Time Confirmed → Pre-Fuel Activates -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">System Response</div>
+        <div class="card-title">Pre-Fuel Mode Activates</div>
+        <div class="card-desc">AI calculates: <strong>"Session at 2pm. It's 9am. You have 4 hours to get a solid meal in."</strong> Checks yesterday's fuel log — if under-fueled, it flags it: "You didn't fuel properly yesterday. Minimize feeling flat by eating now."</div>
+        <div class="card-details">
+          <span class="detail-chip ai">AI fuel analysis</span>
+          <span class="detail-chip data">yesterday's log check</span>
+          <span class="detail-chip auto">auto-calculated</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5: Meal Suggestions -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">AI Recommendation</div>
+        <div class="card-title">Personalized Meal Suggestions</div>
+        <div class="card-desc">Based on YOUR meal log history — not generic advice. <strong>"Last leg day you had oatmeal + banana and performed 15% above average. Try that again?"</strong> Also suggests alternatives: "3 eggs + sourdough" or something new the AI thinks would work based on your macro needs and past performance correlations.</div>
+        <div class="card-details">
+          <span class="detail-chip ai">learns from your history</span>
+          <span class="detail-chip data">performance correlation</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Dashboard -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Screen</div>
+        <div class="card-title">Dashboard (Pre-Training Mode)</div>
+        <div class="card-desc">Strain ring at zero for the day. Recovery score prominent. <strong>Countdown to session: "Leg Day in 4h 22m."</strong> Pre-fuel card showing macro targets for the next few hours. AI one-liner: "Recovery is green, you confirmed legs at 2. Eat big this morning and you'll crush it."</div>
+        <div class="card-details">
+          <span class="detail-chip tap">scroll to explore</span>
+          <span class="detail-chip auto">live countdown</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 7: Log Meal -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">User Action</div>
+        <div class="card-title">Log Pre-Workout Meal</div>
+        <div class="card-desc">User goes to Fuel tab, taps camera, snaps photo of meal. AI analyzes: "Oatmeal with banana and peanut butter — estimated 520 cal, 62g carbs, 18g protein, 22g fat." User confirms or adjusts. Macro rings update in real time.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">3 taps (tab → camera → confirm)</span>
+          <span class="detail-chip ai">AI photo analysis</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 8: Fuel Status Update -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">System Response</div>
+        <div class="card-title">Fuel Status Updated</div>
+        <div class="card-desc"><strong>"Good meal. Carbs are at 70% for pre-workout target. You're on track."</strong> If still under-fueled closer to session time, app will nudge: "Session in 1 hour — grab a banana or a quick shake to top off your glycogen."</div>
+        <div class="card-details">
+          <span class="detail-chip auto">continuous monitoring</span>
+          <span class="detail-chip ai">smart nudges</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-connector">
+      <div class="connector-arrow">↓ CONTINUES TO FLOW 02: WORKOUT SESSION ↓</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- ==================== FLOW 2 ==================== -->
+<div class="flow-section">
+  <div class="flow-header">
+    <div class="flow-number">FLOW 02</div>
+    <div class="flow-title">Widget-Driven Workout Session</div>
+  </div>
+  <div class="flow-desc">Most of the workout happens from the home screen widget. Phone stays in your pocket. You only open the full app when you need to adjust something.</div>
+
+  <div class="flow-diagram">
+
+    <!-- Step 1: Start from widget or app -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot decision"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card decision-card">
+        <div class="card-type decision-type">Entry Point</div>
+        <div class="card-title">Start Workout</div>
+        <div class="card-desc">Two paths in: tap <strong>"Start Workout"</strong> on the home screen widget, or open app → Train tab → tap the scheduled session card. Both lead to the same place.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap from widget</span>
+          <span class="detail-chip tap">2 taps from app</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Smart Warmup -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Screen</div>
+        <div class="card-title">Smart Warmup</div>
+        <div class="card-desc">AI-generated warmup based on today's session + recovery score. Each stretch shows a <strong>live countdown ring</strong> that fills as you hold. HR displayed in corner — watch yourself actually warming up. Recovery-aware: red = more mobility, green = keep it short.</div>
+        <div class="card-details">
+          <span class="detail-chip ai">AI-generated routine</span>
+          <span class="detail-chip data">live HR via Bluetooth</span>
+          <span class="detail-chip tap">tap to advance</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Warmup Complete → Transition -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">Transition</div>
+        <div class="card-title">Warmup Complete → Training Mode</div>
+        <div class="card-desc">Seamless transition. No extra taps. Warmup screen slides away, first exercise loads. <strong>Widget updates to show current exercise.</strong> Timer starts. Live HR overlay active.</div>
+        <div class="card-details">
+          <span class="detail-chip auto">auto-transition</span>
+          <span class="detail-chip auto">widget syncs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Widget Shows Exercise -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot widget"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card widget-card">
+        <div class="card-type widget-type">Home Screen Widget</div>
+        <div class="card-title">Current Exercise Display</div>
+        <div class="card-desc">Widget shows: <strong>exercise name, current set number, target weight × reps.</strong> One big tap area to start set. Phone can stay on the bench — glance at widget between sets, tap when ready.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">glance + 1 tap</span>
+          <span class="detail-chip data">live sync with app</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- THE SET LOOP -->
+    <div class="loop-indicator">↻ SET LOOP — REPEATS FOR EACH SET</div>
+
+    <!-- Step 5: Tap to Start Set -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">User Action (Widget)</div>
+        <div class="card-title">Tap → Set Active</div>
+        <div class="card-desc">User taps the widget square. Set timer starts. HR tracking intensifies. Widget shows <strong>"SET 3 — ACTIVE"</strong> with a pulsing indicator. User does their set.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap on widget</span>
+          <span class="detail-chip data">HR tracking active</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Tap to Complete -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">User Action (Widget)</div>
+        <div class="card-title">Tap → Set Complete</div>
+        <div class="card-desc">User finishes set, taps widget again. Set logged with the preset weight and reps. <strong>If you need to adjust (different reps, different weight), tap "open app" on widget</strong> — goes straight to the set edit screen.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap to complete</span>
+          <span class="detail-chip tap">optional: open app to adjust</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 7: Smart Rest Timer -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Widget + App Screen</div>
+        <div class="card-title">Smart Rest Mode</div>
+        <div class="card-desc">Widget shifts to rest mode. Shows <strong>live HR dropping</strong> and target HR. Both widget and full app display the HR recovery curve. <strong>"You're ready"</strong> notification when HR hits target zone. Different targets for strength/hypertrophy/endurance.</div>
+        <div class="card-details">
+          <span class="detail-chip data">live HR via Bluetooth</span>
+          <span class="detail-chip ai">smart threshold</span>
+          <span class="detail-chip auto">push notification when ready</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="loop-indicator">↻ REPEAT: TAP SET → COMPLETE → REST → NEXT SET</div>
+
+    <!-- Step 8: Need to adjust? -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot decision"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card decision-card">
+        <div class="card-type decision-type">Decision Point</div>
+        <div class="card-title">Need to Adjust?</div>
+        <div class="card-desc">Equipment taken? Want to swap exercises? Need to change weight? <strong>Tap widget to open full app</strong> — lands directly on current exercise. Drag to reorder, edit weight/reps, add/remove sets. Then minimize back to widget.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap opens full app</span>
+          <span class="detail-chip tap">drag to reorder</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Branch -->
+    <div class="branch-container">
+      <div class="branch-card yes">
+        <div class="branch-label yes-label">Quick Adjust</div>
+        <div class="branch-title">Edit in app, back to widget</div>
+        <div class="branch-desc">Change weight, swap exercise, reorder. Takes 5 seconds. Minimize app, widget updates with new exercise info.</div>
+      </div>
+      <div class="branch-card no">
+        <div class="branch-label no-label">No Changes</div>
+        <div class="branch-title">Continue from widget</div>
+        <div class="branch-desc">Next exercise auto-loads on widget when all sets for current exercise are done.</div>
+      </div>
+    </div>
+
+    <!-- Step 9: Exercise Complete → Next Exercise -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">Auto Transition</div>
+        <div class="card-title">Exercise Complete → Next Exercise Loads</div>
+        <div class="card-desc">All sets done for current exercise. Widget automatically transitions to next exercise in the template. <strong>Brief celebration if PR detected: "New bench PR — 195 × 6!"</strong> Then straight into the next movement.</div>
+        <div class="card-details">
+          <span class="detail-chip auto">auto-advance</span>
+          <span class="detail-chip auto">PR detection</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="loop-indicator">↻ EXERCISE LOOP — REPEATS UNTIL ALL EXERCISES DONE</div>
+
+    <!-- Step 10: Finish Workout -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">User Action</div>
+        <div class="card-title">Finish Workout</div>
+        <div class="card-desc">Last exercise complete. Widget shows <strong>"Finish Workout?"</strong> — one tap to confirm. Opens the full app for the summary view.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap to finish</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 11: Workout Summary -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Screen</div>
+        <div class="card-title">Workout Summary + Replay</div>
+        <div class="card-desc">Full workout replay: HR curve overlaid with every set. Total volume, strain, calories, duration. <strong>PR highlights.</strong> AI note: "Volume up 8% from last leg day. Squat is trending — PR attempt next week?" Share option for social. Wearable API syncs full processed data in background.</div>
+        <div class="card-details">
+          <span class="detail-chip data">full HR timeline</span>
+          <span class="detail-chip ai">performance analysis</span>
+          <span class="detail-chip auto">API sync in background</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 12: Post-Workout Fuel -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line green"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">AI Recommendation</div>
+        <div class="card-title">Post-Workout Fuel Prompt</div>
+        <div class="card-desc"><strong>"Great session. Get 40g+ protein in the next hour."</strong> Quick link to Fuel tab camera. If fasting window is relevant, AI notes when eating window opens/closes. Macro rings update with workout calorie burn.</div>
+        <div class="card-details">
+          <span class="detail-chip ai">post-workout nutrition</span>
+          <span class="detail-chip tap">1 tap to log meal</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- ==================== FLOW 3 ==================== -->
+<div class="flow-section">
+  <div class="flow-header">
+    <div class="flow-number degen">FLOW 03</div>
+    <div class="flow-title">Degen Mode → Damage Report → Comeback</div>
+  </div>
+  <div class="flow-desc">The flow nobody else has. From Friday night activation to Sunday morning comeback protocol. The app meets you where you are and helps you dig out.</div>
+
+  <div class="flow-diagram">
+
+    <!-- Step 1: Activation -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot decision"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card decision-card">
+        <div class="card-type decision-type">Entry Point</div>
+        <div class="card-title">Degen Mode Activation</div>
+        <div class="card-desc">Three ways in. User chooses their path based on the moment.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">manual or auto</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Three entry paths -->
+    <div class="branch-container">
+      <div class="branch-card" style="border-color: rgba(255,59,92,0.2);">
+        <div class="branch-label" style="color: #FF3B5C;">Path A</div>
+        <div class="branch-title">Devil Icon</div>
+        <div class="branch-desc">Tap the devil icon in the app's nav bar. UI shifts to degen palette. You're in.</div>
+      </div>
+      <div class="branch-card" style="border-color: rgba(255,59,92,0.2);">
+        <div class="branch-label" style="color: #FF3B5C;">Path B</div>
+        <div class="branch-title">Home Screen Widget</div>
+        <div class="branch-desc">3 configurable quick-tap squares. Tap as you consume. Never open the app.</div>
+      </div>
+      <div class="branch-card" style="border-color: rgba(255,59,92,0.2);">
+        <div class="branch-label" style="color: #FF3B5C;">Path C</div>
+        <div class="branch-title">Auto-Detection</div>
+        <div class="branch-desc">App detects elevated HR late at night. Pings: "Looks like a late one. Activate Degen Mode?"</div>
+      </div>
+    </div>
+
+    <!-- Step 2: UI Shifts -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot degen"></div>
+        <div class="timeline-line degen-line"></div>
+      </div>
+      <div class="flow-card degen-card">
+        <div class="card-type degen-type">State Change</div>
+        <div class="card-title">Degen Mode Active — UI Shifts</div>
+        <div class="card-desc">Entire app palette shifts: background goes darker, accent color changes to <strong>red/deep purple</strong>. Devil icon animates. Widget squares are now front and center. The app knows you're off the rails and adapts.</div>
+        <div class="card-details">
+          <span class="detail-chip" style="color:#FF3B5C; border-color:rgba(255,59,92,0.15);">palette shift</span>
+          <span class="detail-chip auto">devil icon animates</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- THE NIGHT LOOP -->
+    <div class="loop-indicator degen-loop">↻ NIGHT LOOP — REPEATS THROUGHOUT THE EVENING</div>
+
+    <!-- Step 3: Log Consumption (Widget) -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot widget"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card widget-card">
+        <div class="card-type widget-type">Widget Quick-Tap</div>
+        <div class="card-title">Log Consumption</div>
+        <div class="card-desc">3 configurable squares on home screen widget. <strong>One tap per consumption.</strong> Example: square 1 = drink, square 2 = K, square 3 = coke. User configures these in settings. Each tap timestamps the log.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap per item</span>
+          <span class="detail-chip auto">auto-timestamped</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: HR Correlation -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">Background Intelligence</div>
+        <div class="card-title">HR Correlation Engine</div>
+        <div class="card-desc">After each tap, app monitors HR spike over next 20 minutes via Bluetooth. <strong>Learns your response profile:</strong> "15+ BPM spike = strong drink. 5-8 BPM = beer." Builds per-substance profiles over time. If HR spikes with no log: <strong>"HR is up 20 BPM. Forgot to log something?"</strong></div>
+        <div class="card-details">
+          <span class="detail-chip data">live HR monitoring</span>
+          <span class="detail-chip ai">learns your patterns</span>
+          <span class="detail-chip auto">auto-nudge if unlogged spike</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5: Real-Time Projection -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot degen"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card degen-card">
+        <div class="card-type degen-type">Live Projection</div>
+        <div class="card-title">Real-Time Damage Projection</div>
+        <div class="card-desc">Running in background. If you open the app: <strong>"6 drinks so far. If you go to bed now, projected recovery is 38%. Every hour you stay out drops it ~8 points."</strong> Genuine harm reduction — showing you the cost in real time.</div>
+        <div class="card-details">
+          <span class="detail-chip ai">live projection</span>
+          <span class="detail-chip data">real-time calculation</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Night Ends -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">Night Ends</div>
+        <div class="card-title">Sleep (Or Not)</div>
+        <div class="card-desc">User eventually goes to bed (or doesn't). Wearable captures everything overnight: actual sleep duration, REM, deep sleep, RHR elevation, HRV suppression. Last logged consumption time is recorded for timing analysis.</div>
+        <div class="card-details">
+          <span class="detail-chip auto">wearable captures overnight</span>
+          <span class="detail-chip data">sleep staging</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-connector">
+      <div class="connector-arrow" style="color:#FF3B5C;">↓ NEXT MORNING ↓</div>
+    </div>
+
+    <!-- Step 7: Wake Up → Damage Report replaces Check-In -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot degen"></div>
+        <div class="timeline-line degen-line"></div>
+      </div>
+      <div class="flow-card degen-card">
+        <div class="card-type degen-type">Screen (Replaces Morning Check-In)</div>
+        <div class="card-title">Damage Report</div>
+        <div class="card-desc"><strong>Replaces the normal morning check-in.</strong> Damage score (0-100) with visual ring. Stat cards: drinks logged, hours slept, RHR spike above baseline, HRV drop. Quick subjective check: <strong>"How are you feeling?"</strong> (wrecked / rough / okay / somehow fine). Builds your personal resilience profile over time.</div>
+        <div class="card-details">
+          <span class="detail-chip data">biometric analysis</span>
+          <span class="detail-chip tap">1 tap subjective check</span>
+          <span class="detail-chip ai">damage score calculated</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 8: Comeback Protocol -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot degen"></div>
+        <div class="timeline-line degen-line"></div>
+      </div>
+      <div class="flow-card degen-card">
+        <div class="card-type degen-type">Screen</div>
+        <div class="card-title">Comeback Protocol</div>
+        <div class="card-desc">Personalized recovery plan. <strong>Hydration target</strong> (elevated for alcohol). <strong>Sleep target</strong> tonight. <strong>Food recommendations</strong> (substance-specific). <strong>Training restrictions</strong>: "Skip heavy lifts until Tuesday." <strong>Projected recovery timeline</strong>: "This is a 3-day hole. Here's the fastest way out."</div>
+        <div class="card-details">
+          <span class="detail-chip ai">personalized protocol</span>
+          <span class="detail-chip data">substance-specific</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 9: AI Coach Roast -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot degen"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card degen-card">
+        <div class="card-type degen-type">AI Coach</div>
+        <div class="card-title">Brutally Honest Assessment</div>
+        <div class="card-desc"><strong>"8 drinks and 3 hours of sleep. That's a 3-day hole. Your bench PR attempt is pushed to Thursday. Let's get you back."</strong> Not mean — invested. Like your lifting partner who tells you the truth because they want you to win.</div>
+        <div class="card-details">
+          <span class="detail-chip ai">brutally honest friend</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 10: Share Option -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot action"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card action-card">
+        <div class="card-type action-type">Optional Action</div>
+        <div class="card-title">Share Damage Report</div>
+        <div class="card-desc">Screenshot-ready damage report card. <strong>One tap to share</strong> to messages, stories, social. "Look how wrecked I was Saturday." Free marketing. Degen Mode leaderboard in Social tab if friends are on the app.</div>
+        <div class="card-details">
+          <span class="detail-chip tap">1 tap to share</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 11: Dashboard Returns to Normal (Modified) -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot"></div>
+        <div class="timeline-line green"></div>
+      </div>
+      <div class="flow-card screen">
+        <div class="card-type screen-type">Screen</div>
+        <div class="card-title">Dashboard — Recovery Mode</div>
+        <div class="card-desc">Degen Mode deactivates after the damage report. Dashboard returns to normal colors but shows the aftermath: <strong>strain ring is visually wrecked, supplement rings all open, recovery score in the red.</strong> Comeback Protocol lives as a persistent card until recovery is back to baseline. Training schedule auto-adjusted.</div>
+        <div class="card-details">
+          <span class="detail-chip auto">auto-deactivate</span>
+          <span class="detail-chip ai">schedule adjusted</span>
+          <span class="detail-chip data">tracking recovery to baseline</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 12: Pattern Tracking -->
+    <div class="flow-row">
+      <div class="timeline-col">
+        <div class="timeline-dot result"></div>
+        <div class="timeline-line"></div>
+      </div>
+      <div class="flow-card result-card">
+        <div class="card-type result-type">Long-Term Intelligence</div>
+        <div class="card-title">Pattern Analysis (Background)</div>
+        <div class="card-desc">Every degen event feeds the AI's long-term model. <strong>Monthly: "2.1 degen nights, 2.3 days recovery each, 4.6 training days lost."</strong> Substance-specific: "Alcohol nights cost you 3 days. Sleep deprivation alone costs 1.5." Timing: "Stopping before midnight reduces damage by 40%."</div>
+        <div class="card-details">
+          <span class="detail-chip ai">long-term learning</span>
+          <span class="detail-chip data">monthly reports</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- Navigation Summary -->
+<div class="flow-section">
+  <div class="flow-header">
+    <div class="flow-number">NAV</div>
+    <div class="flow-title">App Navigation Structure</div>
+  </div>
+  <div class="flow-desc">Bottom tab bar with four main sections. Degen Mode is a state overlay, not a tab — activated via the devil icon or widget.</div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px;">
+    <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 16px; text-align: center; border-top: 3px solid #00D2B4;">
+      <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #00D2B4; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">Tab 1</div>
+      <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">Home</div>
+      <div style="font-size: 11px; color: #555; line-height: 1.4;">Strain ring, recovery score, morning check-in, AI coach, training countdown</div>
+    </div>
+    <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 16px; text-align: center; border-top: 3px solid #FFB800;">
+      <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #FFB800; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">Tab 2</div>
+      <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">Train</div>
+      <div style="font-size: 11px; color: #555; line-height: 1.4;">Smart warmup, strength trainer, cardio, workout history, templates</div>
+    </div>
+    <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 16px; text-align: center; border-top: 3px solid #8B5CF6;">
+      <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #8B5CF6; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">Tab 3</div>
+      <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">Fuel</div>
+      <div style="font-size: 11px; color: #555; line-height: 1.4;">Calories, macros, meal logging, fasting, supplements, micros, hydration</div>
+    </div>
+    <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 16px; text-align: center; border-top: 3px solid #4A9EFF;">
+      <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #4A9EFF; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">Tab 4</div>
+      <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">Social</div>
+      <div style="font-size: 11px; color: #555; line-height: 1.4;">Partners, live HR sharing, challenges, leaderboards, workout sharing</div>
+    </div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #15101A 0%, #1A1220 100%); border: 1px solid #2A1525; border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #FF3B5C; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">Overlay State</div>
+    <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">😈 Degen Mode</div>
+    <div style="font-size: 11px; color: #555; line-height: 1.4;">Not a tab — a state that overlays the entire app. Activated via devil icon in nav, home screen widget, or auto-detection. Shifts palette to red. Deactivates after morning damage report.</div>
+  </div>
+</div>
+
+</body>
+</html>

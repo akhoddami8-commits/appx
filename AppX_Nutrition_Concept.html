@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App X — Nutrition Tab Concept</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0A0A0F;
+    color: #E0E0E8;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .page-title {
+    text-align: center;
+    padding: 40px 20px 10px;
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .concept-label {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .concept-sub {
+    text-align: center;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 60px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .phone-container {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    flex-wrap: wrap;
+    padding: 0 20px 80px;
+  }
+
+  .screen-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .screen-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #0D0D14;
+    border-radius: 44px;
+    border: 2px solid #1A1A25;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 80px rgba(0, 200, 255, 0.03), 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .phone-scroll {
+    width: 375px;
+    height: 812px;
+    background: #0D0D14;
+    border-radius: 44px;
+    border: 2px solid #1A1A25;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    box-shadow: 0 0 80px rgba(0, 200, 255, 0.03), 0 0 1px rgba(255,255,255,0.05);
+    scrollbar-width: none;
+  }
+  .phone-scroll::-webkit-scrollbar { display: none; }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 28px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #888;
+    position: sticky;
+    top: 0;
+    background: #0D0D14;
+    z-index: 10;
+  }
+
+  .notch {
+    width: 120px;
+    height: 28px;
+    background: #000;
+    border-radius: 0 0 16px 16px;
+    position: sticky;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 11;
+  }
+
+  /* ===== NUTRITION MAIN ===== */
+  .nutrition-screen {
+    padding: 20px 24px 100px;
+  }
+
+  .screen-header {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .screen-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 20px;
+  }
+
+  /* Calorie Balance Card */
+  .calorie-balance {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .calorie-balance::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00D2B4, transparent);
+    opacity: 0.4;
+  }
+
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .cal-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .cal-goal-tag {
+    font-size: 9px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    background: rgba(0, 210, 180, 0.08);
+    border: 1px solid rgba(0, 210, 180, 0.15);
+    border-radius: 12px;
+    letter-spacing: 1px;
+  }
+
+  .cal-main-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .cal-section { text-align: center; }
+
+  .cal-section-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .cal-eaten {
+    font-size: 32px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .cal-burned {
+    font-size: 32px;
+    font-weight: 800;
+    color: #FFB800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .cal-operator {
+    font-size: 20px;
+    color: #333;
+    font-weight: 300;
+  }
+
+  .cal-net {
+    text-align: center;
+    padding: 10px;
+    background: rgba(0, 210, 180, 0.06);
+    border: 1px solid rgba(0, 210, 180, 0.1);
+    border-radius: 10px;
+  }
+
+  .cal-net-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 2px;
+  }
+
+  .cal-net-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #00D2B4;
+  }
+
+  .cal-net.deficit {
+    background: rgba(255, 59, 92, 0.06);
+    border-color: rgba(255, 59, 92, 0.1);
+  }
+  .cal-net.deficit .cal-net-label { color: #FF3B5C; }
+  .cal-net.deficit .cal-net-value { color: #FF3B5C; }
+
+  .cal-ai-note {
+    margin-top: 12px;
+    font-size: 11px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.5;
+  }
+  .cal-ai-note strong { color: #00D2B4; }
+
+  /* Macro Rings */
+  .macro-section {
+    margin-bottom: 14px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+
+  .macro-rings-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .macro-card {
+    flex: 1;
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .macro-ring-container {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 8px;
+  }
+
+  .macro-ring-svg {
+    width: 72px;
+    height: 72px;
+    transform: rotate(-90deg);
+  }
+
+  .macro-ring-bg {
+    fill: none;
+    stroke: #1A1A25;
+    stroke-width: 5;
+  }
+
+  .macro-ring-fill {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+
+  .macro-ring-fill.protein { stroke: #00D2B4; filter: drop-shadow(0 0 4px rgba(0, 210, 180, 0.3)); }
+  .macro-ring-fill.carbs { stroke: #FFB800; filter: drop-shadow(0 0 4px rgba(255, 184, 0, 0.3)); }
+  .macro-ring-fill.fats { stroke: #8B5CF6; filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.3)); }
+
+  .macro-center-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .macro-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #999;
+    margin-bottom: 2px;
+  }
+
+  .macro-detail {
+    font-size: 10px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Fasting Window */
+  .fasting-card {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .fasting-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .fasting-title-group { display: flex; align-items: center; gap: 8px; }
+
+  .fasting-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .fasting-status {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 12px;
+    letter-spacing: 1px;
+  }
+
+  .fasting-status.open {
+    color: #00D2B4;
+    background: rgba(0, 210, 180, 0.08);
+    border: 1px solid rgba(0, 210, 180, 0.15);
+  }
+
+  .fasting-status.closed {
+    color: #FF3B5C;
+    background: rgba(255, 59, 92, 0.08);
+    border: 1px solid rgba(255, 59, 92, 0.15);
+  }
+
+  .fasting-timer {
+    font-size: 11px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .fasting-timer span { color: #fff; font-weight: 600; }
+
+  /* Fasting visual timeline */
+  .fasting-timeline {
+    position: relative;
+    height: 40px;
+    margin-bottom: 10px;
+  }
+
+  .fasting-track {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: #1A1A25;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .fasting-window-closed {
+    position: absolute;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, #1E1020 0px, #1E1020 4px, transparent 4px, transparent 8px);
+    border-radius: 6px 0 0 6px;
+  }
+
+  .fasting-window-open {
+    position: absolute;
+    height: 100%;
+    background: linear-gradient(90deg, #00D2B4, #00B4A0);
+    opacity: 0.3;
+    border-radius: 0;
+  }
+
+  .fasting-window-closed-end {
+    position: absolute;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, #1E1020 0px, #1E1020 4px, transparent 4px, transparent 8px);
+    border-radius: 0 6px 6px 0;
+  }
+
+  .fasting-now-marker {
+    position: absolute;
+    top: 8px;
+    width: 2px;
+    height: 24px;
+    background: #00D2B4;
+    box-shadow: 0 0 6px rgba(0, 210, 180, 0.6);
+    z-index: 2;
+  }
+
+  .fasting-time-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+  }
+
+  .fasting-time {
+    font-size: 9px;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .fasting-time.active { color: #00D2B4; }
+
+  .fasting-info {
+    font-size: 11px;
+    color: #555;
+    line-height: 1.5;
+  }
+  .fasting-info strong { color: #999; }
+
+  /* Pre-Fuel Alert */
+  .prefuel-alert {
+    background: linear-gradient(135deg, #111118 0%, #13131F 100%);
+    border: 1px solid #1E1E30;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .prefuel-tag {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #FFB800;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .prefuel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .prefuel-text {
+    font-size: 12px;
+    color: #777;
+    line-height: 1.5;
+  }
+  .prefuel-text strong { color: #ccc; }
+
+  /* Photo camera button */
+  .camera-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(0, 210, 180, 0.12), rgba(0, 210, 180, 0.06));
+    border: 1px solid rgba(0, 210, 180, 0.2);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+
+  .camera-icon {
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 210, 180, 0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .camera-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #00D2B4;
+  }
+
+  .camera-sub {
+    font-size: 11px;
+    color: #446;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Meal Timeline */
+  .meal-timeline {
+    margin-bottom: 14px;
+  }
+
+  .meal-card {
+    display: flex;
+    gap: 12px;
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+
+  .meal-photo {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .meal-photo.breakfast { background: linear-gradient(135deg, #1A1820, #201820); }
+  .meal-photo.lunch { background: linear-gradient(135deg, #1A1A20, #1A2020); }
+  .meal-photo.snack { background: linear-gradient(135deg, #1A1820, #201A20); }
+
+  .meal-info { flex: 1; }
+
+  .meal-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ccc;
+    margin-bottom: 2px;
+  }
+
+  .meal-time {
+    font-size: 10px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .meal-macros {
+    display: flex;
+    gap: 8px;
+  }
+
+  .meal-macro-tag {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #0A0A12;
+  }
+
+  .meal-macro-tag.p { color: #00D2B4; }
+  .meal-macro-tag.c { color: #FFB800; }
+  .meal-macro-tag.f { color: #8B5CF6; }
+
+  .meal-cal {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    text-align: right;
+  }
+
+  .meal-cal-unit {
+    font-size: 10px;
+    color: #444;
+    font-weight: 400;
+  }
+
+  /* ===== SCREEN 2: MICRO DASHBOARD ===== */
+  .micro-screen {
+    padding: 20px 24px 100px;
+  }
+
+  .micro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .micro-card {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .micro-ring-container {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 6px;
+  }
+
+  .micro-ring-svg {
+    width: 44px;
+    height: 44px;
+    transform: rotate(-90deg);
+  }
+
+  .micro-ring-bg {
+    fill: none;
+    stroke: #1A1A25;
+    stroke-width: 4;
+  }
+
+  .micro-ring-fill {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .micro-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .micro-name {
+    font-size: 10px;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 1px;
+  }
+
+  .micro-detail {
+    font-size: 9px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .micro-card.closed .micro-name { color: #00D2B4; }
+
+  /* Weekly summary */
+  .weekly-card {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .weekly-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .weekly-title {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .weekly-streak {
+    font-size: 9px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    background: rgba(0, 210, 180, 0.08);
+    border: 1px solid rgba(0, 210, 180, 0.15);
+    border-radius: 12px;
+  }
+
+  .weekly-days {
+    display: flex;
+    gap: 6px;
+  }
+
+  .week-day {
+    flex: 1;
+    text-align: center;
+  }
+
+  .week-day-label {
+    font-size: 9px;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .week-day-rings {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+  }
+
+  .week-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1A1A25;
+  }
+
+  .week-dot.filled { background: #00D2B4; box-shadow: 0 0 4px rgba(0, 210, 180, 0.3); }
+  .week-dot.partial { background: #FFB800; box-shadow: 0 0 4px rgba(255, 184, 0, 0.3); }
+  .week-dot.missed { background: #FF3B5C; opacity: 0.4; }
+
+  /* AI Correlation */
+  .ai-correlation {
+    background: linear-gradient(135deg, #111118 0%, #13131F 100%);
+    border: 1px solid #1E1E30;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .ai-tag {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .ai-text {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+  }
+  .ai-text strong { color: #ccc; }
+
+  /* ===== SCREEN 3: PRE-FUEL + FASTING DETAIL ===== */
+  .prefuel-screen {
+    padding: 20px 24px 100px;
+  }
+
+  /* Training preview card */
+  .training-preview {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .tp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .tp-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #FF6B35;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tp-when {
+    font-size: 9px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tp-workout {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .tp-detail {
+    font-size: 11px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+
+  .tp-fuel-needs {
+    display: flex;
+    gap: 10px;
+  }
+
+  .tp-fuel-item {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    background: #0A0A12;
+    border-radius: 8px;
+  }
+
+  .tp-fuel-label {
+    font-size: 9px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 2px;
+  }
+
+  .tp-fuel-value {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .tp-fuel-value.carb { color: #FFB800; }
+  .tp-fuel-value.prot { color: #00D2B4; }
+  .tp-fuel-value.water { color: #4A9EFF; }
+
+  /* Fuel timeline */
+  .fuel-timeline {
+    background: #111118;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .ft-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 14px;
+  }
+
+  .ft-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+
+  .ft-item:last-child { margin-bottom: 0; }
+
+  .ft-time-col {
+    width: 44px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .ft-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: #888;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .ft-time-label {
+    font-size: 9px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .ft-dot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 20px;
+    flex-shrink: 0;
+  }
+
+  .ft-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #00D2B4;
+    box-shadow: 0 0 6px rgba(0, 210, 180, 0.3);
+    flex-shrink: 0;
+  }
+
+  .ft-dot.orange { background: #FFB800; box-shadow: 0 0 6px rgba(255, 184, 0, 0.3); }
+  .ft-dot.red { background: #FF6B35; box-shadow: 0 0 6px rgba(255, 107, 53, 0.3); }
+
+  .ft-line {
+    width: 1px;
+    flex: 1;
+    min-height: 20px;
+    background: #1A1A25;
+  }
+
+  .ft-content { flex: 1; }
+
+  .ft-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ccc;
+    margin-bottom: 2px;
+  }
+
+  .ft-desc {
+    font-size: 11px;
+    color: #555;
+    line-height: 1.4;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 12px 20px 28px;
+    background: linear-gradient(transparent, #0D0D14 30%);
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-label {
+    font-size: 9px;
+    color: #444;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .nav-label.active { color: #00D2B4; }
+
+  .section-divider-page {
+    width: 60px;
+    height: 1px;
+    background: #1A1A25;
+    margin: 20px auto 60px;
+  }
+
+  /* Supplement group label */
+  .supp-group-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<p class="page-title">App X / Nutrition Tab</p>
+<p class="concept-label">Fuel Dashboard Concept</p>
+<p class="concept-sub">macros + micros + fasting + pre-fuel AI</p>
+
+<div class="phone-container">
+
+  <!-- ===== SCREEN 1: MAIN NUTRITION ===== -->
+  <div class="screen-group">
+    <div class="screen-label">Nutrition Home</div>
+    <div class="phone-scroll">
+      <div class="notch"></div>
+      <div class="status-bar">
+        <span>1:22</span>
+        <span style="letter-spacing: 1px; font-size: 10px; color: #00D2B4;">FUEL</span>
+        <span>88%</span>
+      </div>
+      <div class="nutrition-screen">
+        <div class="screen-header">nutrition</div>
+        <div class="screen-title">Today's Fuel</div>
+
+        <!-- Calorie Balance -->
+        <div class="calorie-balance">
+          <div class="cal-header">
+            <div class="cal-label">Calorie Balance</div>
+            <div class="cal-goal-tag">CUTTING</div>
+          </div>
+          <div class="cal-main-row">
+            <div class="cal-section">
+              <div class="cal-section-label">Eaten</div>
+              <div class="cal-eaten">1,840</div>
+            </div>
+            <div class="cal-operator">&minus;</div>
+            <div class="cal-section">
+              <div class="cal-section-label">Burned</div>
+              <div class="cal-burned">2,410</div>
+            </div>
+          </div>
+          <div class="cal-net deficit">
+            <div class="cal-net-label">Net Deficit</div>
+            <div class="cal-net-value">&minus;570 cal</div>
+          </div>
+          <div class="cal-ai-note"><strong>AI:</strong> You've got room for a solid dinner. Hit your protein — you're 40g short.</div>
+        </div>
+
+        <!-- Macro Rings -->
+        <div class="macro-section">
+          <div class="section-label">Macros</div>
+          <div class="macro-rings-row">
+            <!-- Protein -->
+            <div class="macro-card">
+              <div class="macro-ring-container">
+                <svg class="macro-ring-svg" viewBox="0 0 36 36">
+                  <circle class="macro-ring-bg" cx="18" cy="18" r="14" />
+                  <circle class="macro-ring-fill protein" cx="18" cy="18" r="14"
+                    stroke-dasharray="88" stroke-dashoffset="30" />
+                </svg>
+                <div class="macro-center-text">66%</div>
+              </div>
+              <div class="macro-name">Protein</div>
+              <div class="macro-detail">132 / 200g</div>
+            </div>
+            <!-- Carbs -->
+            <div class="macro-card">
+              <div class="macro-ring-container">
+                <svg class="macro-ring-svg" viewBox="0 0 36 36">
+                  <circle class="macro-ring-bg" cx="18" cy="18" r="14" />
+                  <circle class="macro-ring-fill carbs" cx="18" cy="18" r="14"
+                    stroke-dasharray="88" stroke-dashoffset="22" />
+                </svg>
+                <div class="macro-center-text">75%</div>
+              </div>
+              <div class="macro-name">Carbs</div>
+              <div class="macro-detail">188 / 250g</div>
+            </div>
+            <!-- Fats -->
+            <div class="macro-card">
+              <div class="macro-ring-container">
+                <svg class="macro-ring-svg" viewBox="0 0 36 36">
+                  <circle class="macro-ring-bg" cx="18" cy="18" r="14" />
+                  <circle class="macro-ring-fill fats" cx="18" cy="18" r="14"
+                    stroke-dasharray="88" stroke-dashoffset="14" />
+                </svg>
+                <div class="macro-center-text">84%</div>
+              </div>
+              <div class="macro-name">Fats</div>
+              <div class="macro-detail">59 / 70g</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fasting Window -->
+        <div class="fasting-card">
+          <div class="fasting-header">
+            <div class="fasting-title-group">
+              <div class="fasting-label">Fasting Window</div>
+              <div class="fasting-status open">EATING</div>
+            </div>
+            <div class="fasting-timer">closes in <span>3h 38m</span></div>
+          </div>
+          <div class="fasting-timeline">
+            <div class="fasting-track">
+              <div class="fasting-window-closed" style="left: 0; width: 25%;"></div>
+              <div class="fasting-window-open" style="left: 25%; width: 40%;"></div>
+              <div class="fasting-window-closed-end" style="left: 65%; width: 35%;"></div>
+            </div>
+            <div class="fasting-now-marker" style="left: 56%;"></div>
+          </div>
+          <div class="fasting-time-labels">
+            <div class="fasting-time">12am</div>
+            <div class="fasting-time" style="margin-left: 15%;">6am</div>
+            <div class="fasting-time active" style="margin-left: 5%;">12pm</div>
+            <div class="fasting-time" style="margin-left: 5%;">6pm</div>
+            <div class="fasting-time">12am</div>
+          </div>
+          <div class="fasting-info" style="margin-top: 10px;">
+            <strong>18:6 protocol</strong> — eating window 11am to 5pm
+          </div>
+        </div>
+
+        <!-- Camera Button -->
+        <div class="camera-btn">
+          <div class="camera-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00D2B4" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <div>
+            <div class="camera-text">Log Meal</div>
+            <div class="camera-sub">snap a photo, AI does the rest</div>
+          </div>
+        </div>
+
+        <!-- Meal Timeline -->
+        <div class="meal-timeline">
+          <div class="section-label">Today's Meals</div>
+
+          <div class="meal-card">
+            <div class="meal-photo breakfast">🥚</div>
+            <div class="meal-info">
+              <div class="meal-name">Eggs + Avocado Toast</div>
+              <div class="meal-time">11:15am</div>
+              <div class="meal-macros">
+                <span class="meal-macro-tag p">P 28g</span>
+                <span class="meal-macro-tag c">C 32g</span>
+                <span class="meal-macro-tag f">F 22g</span>
+              </div>
+            </div>
+            <div>
+              <div class="meal-cal">520</div>
+              <div class="meal-cal-unit" style="text-align:right;">cal</div>
+            </div>
+          </div>
+
+          <div class="meal-card">
+            <div class="meal-photo lunch">🥗</div>
+            <div class="meal-info">
+              <div class="meal-name">Chicken Rice Bowl</div>
+              <div class="meal-time">1:45pm</div>
+              <div class="meal-macros">
+                <span class="meal-macro-tag p">P 52g</span>
+                <span class="meal-macro-tag c">C 68g</span>
+                <span class="meal-macro-tag f">F 18g</span>
+              </div>
+            </div>
+            <div>
+              <div class="meal-cal">740</div>
+              <div class="meal-cal-unit" style="text-align:right;">cal</div>
+            </div>
+          </div>
+
+          <div class="meal-card">
+            <div class="meal-photo snack">🥤</div>
+            <div class="meal-info">
+              <div class="meal-name">Protein Shake</div>
+              <div class="meal-time">3:30pm</div>
+              <div class="meal-macros">
+                <span class="meal-macro-tag p">P 52g</span>
+                <span class="meal-macro-tag c">C 88g</span>
+                <span class="meal-macro-tag f">F 19g</span>
+              </div>
+            </div>
+            <div>
+              <div class="meal-cal">580</div>
+              <div class="meal-cal-unit" style="text-align:right;">cal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 2: MICROS + SUPPLEMENTS ===== -->
+  <div class="screen-group">
+    <div class="screen-label">Micros + Supplements</div>
+    <div class="phone-scroll">
+      <div class="notch"></div>
+      <div class="status-bar">
+        <span>1:22</span>
+        <span style="letter-spacing: 1px; font-size: 10px; color: #00D2B4;">FUEL</span>
+        <span>88%</span>
+      </div>
+      <div class="micro-screen">
+        <div class="screen-header">supplements</div>
+        <div class="screen-title">Close Your Rings</div>
+
+        <!-- Supplements -->
+        <div class="supp-group-label">Daily Stack</div>
+        <div class="micro-grid">
+          <div class="micro-card closed">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#00D2B4" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center" style="color:#00D2B4;">&#10003;</div>
+            </div>
+            <div class="micro-name">Creatine</div>
+            <div class="micro-detail">5g</div>
+          </div>
+          <div class="micro-card closed">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#00D2B4" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center" style="color:#00D2B4;">&#10003;</div>
+            </div>
+            <div class="micro-name">Vitamin D</div>
+            <div class="micro-detail">5000 IU</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#FFB800" stroke-dasharray="56.5" stroke-dashoffset="28" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">50%</div>
+            </div>
+            <div class="micro-name">Fish Oil</div>
+            <div class="micro-detail">1 / 2 caps</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+              </svg>
+              <div class="micro-center" style="color:#444;">0%</div>
+            </div>
+            <div class="micro-name">Magnesium</div>
+            <div class="micro-detail">0 / 400mg</div>
+          </div>
+          <div class="micro-card closed">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#00D2B4" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center" style="color:#00D2B4;">&#10003;</div>
+            </div>
+            <div class="micro-name">Iron</div>
+            <div class="micro-detail">18mg</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#FFB800" stroke-dasharray="56.5" stroke-dashoffset="20" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">65%</div>
+            </div>
+            <div class="micro-name">Zinc</div>
+            <div class="micro-detail">7 / 11mg</div>
+          </div>
+        </div>
+
+        <!-- Hydration -->
+        <div class="supp-group-label">Hydration</div>
+        <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #ccc;">Water</div>
+              <div style="font-size: 10px; color: #444; font-family: 'JetBrains Mono', monospace;">2.1 / 3.5L</div>
+            </div>
+            <div style="font-size: 24px; font-weight: 800; color: #4A9EFF;">60%</div>
+          </div>
+          <div style="height: 8px; background: #1A1A25; border-radius: 4px; overflow: hidden;">
+            <div style="height: 100%; width: 60%; background: linear-gradient(90deg, #4A9EFF, #00B4D8); border-radius: 4px; box-shadow: 0 0 8px rgba(74, 158, 255, 0.3);"></div>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <div style="flex:1; text-align:center; padding: 8px; background: #0A0A12; border-radius: 8px; font-size: 11px; color: #4A9EFF; cursor:pointer;">+ Glass</div>
+            <div style="flex:1; text-align:center; padding: 8px; background: #0A0A12; border-radius: 8px; font-size: 11px; color: #4A9EFF; cursor:pointer;">+ Bottle</div>
+            <div style="flex:1; text-align:center; padding: 8px; background: #0A0A12; border-radius: 8px; font-size: 11px; color: #4A9EFF; cursor:pointer;">+ Custom</div>
+          </div>
+        </div>
+
+        <!-- Micros from Food -->
+        <div class="supp-group-label">Micros (From Food)</div>
+        <div class="micro-grid">
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="8" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">86%</div>
+            </div>
+            <div class="micro-name">Fiber</div>
+            <div class="micro-detail">22 / 25g</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="17" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">70%</div>
+            </div>
+            <div class="micro-name">Potassium</div>
+            <div class="micro-detail">3.3 / 4.7g</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="11" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">80%</div>
+            </div>
+            <div class="micro-name">Calcium</div>
+            <div class="micro-detail">800 / 1000mg</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center" style="color:#8B5CF6;">&#10003;</div>
+            </div>
+            <div class="micro-name">Vitamin C</div>
+            <div class="micro-detail">102 / 90mg</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="34" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">40%</div>
+            </div>
+            <div class="micro-name">Vitamin A</div>
+            <div class="micro-detail">360 / 900mcg</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-ring-container">
+              <svg class="micro-ring-svg" viewBox="0 0 24 24">
+                <circle class="micro-ring-bg" cx="12" cy="12" r="9" />
+                <circle class="micro-ring-fill" cx="12" cy="12" r="9" stroke="#8B5CF6" stroke-dasharray="56.5" stroke-dashoffset="23" stroke-linecap="round" />
+              </svg>
+              <div class="micro-center">59%</div>
+            </div>
+            <div class="micro-name">Omega-3</div>
+            <div class="micro-detail">0.9 / 1.6g</div>
+          </div>
+        </div>
+
+        <!-- Weekly -->
+        <div class="weekly-card">
+          <div class="weekly-header">
+            <div class="weekly-title">This Week</div>
+            <div class="weekly-streak">4-day streak</div>
+          </div>
+          <div class="weekly-days">
+            <div class="week-day">
+              <div class="week-day-label">M</div>
+              <div class="week-day-rings">
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label">T</div>
+              <div class="week-day-rings">
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+                <div class="week-dot partial"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label">W</div>
+              <div class="week-day-rings">
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label">T</div>
+              <div class="week-day-rings">
+                <div class="week-dot filled"></div>
+                <div class="week-dot partial"></div>
+                <div class="week-dot filled"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label">F</div>
+              <div class="week-day-rings">
+                <div class="week-dot filled"></div>
+                <div class="week-dot filled"></div>
+                <div class="week-dot missed"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label">S</div>
+              <div class="week-day-rings">
+                <div class="week-dot missed"></div>
+                <div class="week-dot missed"></div>
+                <div class="week-dot missed"></div>
+              </div>
+            </div>
+            <div class="week-day">
+              <div class="week-day-label" style="color:#00D2B4;">S</div>
+              <div class="week-day-rings">
+                <div class="week-dot partial"></div>
+                <div class="week-dot"></div>
+                <div class="week-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Correlation -->
+        <div class="ai-correlation">
+          <div class="ai-tag">AI Insight</div>
+          <div class="ai-text"><strong>You've missed magnesium 4 of the last 7 days.</strong> Your sleep quality dropped 18% in the same window. These are probably connected — magnesium supports deep sleep.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 3: PRE-FUEL + TIMING ===== -->
+  <div class="screen-group">
+    <div class="screen-label">Pre-Fuel + Timing</div>
+    <div class="phone-scroll">
+      <div class="notch"></div>
+      <div class="status-bar">
+        <span>6:18</span>
+        <span style="letter-spacing: 1px; font-size: 10px; color: #FFB800;">PRE-FUEL</span>
+        <span>92%</span>
+      </div>
+      <div class="prefuel-screen">
+        <div class="screen-header" style="color: #FFB800;">tomorrow's session</div>
+        <div class="screen-title">Fuel Strategy</div>
+
+        <!-- Training Preview -->
+        <div class="training-preview">
+          <div class="tp-header">
+            <div class="tp-label">Scheduled</div>
+            <div class="tp-when">tomorrow 7:00am</div>
+          </div>
+          <div class="tp-workout">Heavy Leg Day</div>
+          <div class="tp-detail">Squats, RDLs, Leg Press, Lunges — est. strain 16+</div>
+          <div class="tp-fuel-needs">
+            <div class="tp-fuel-item">
+              <div class="tp-fuel-label">Carbs</div>
+              <div class="tp-fuel-value carb">300g</div>
+            </div>
+            <div class="tp-fuel-item">
+              <div class="tp-fuel-label">Protein</div>
+              <div class="tp-fuel-value prot">200g</div>
+            </div>
+            <div class="tp-fuel-item">
+              <div class="tp-fuel-label">Water</div>
+              <div class="tp-fuel-value water">4L</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-Fuel Alert -->
+        <div class="prefuel-alert">
+          <div class="prefuel-tag">AI Pre-Fuel Alert</div>
+          <div class="prefuel-title">Carb load tonight</div>
+          <div class="prefuel-text">Heavy legs tomorrow needs glycogen. <strong>Your carb target for tonight's dinner is 100g+</strong> — pasta, rice, potatoes. This is the meal that fuels your squats, don't skip it.</div>
+        </div>
+
+        <!-- Fuel Timeline -->
+        <div class="fuel-timeline">
+          <div class="ft-label">24-Hour Fuel Plan</div>
+
+          <div class="ft-item">
+            <div class="ft-time-col">
+              <div class="ft-time">6pm</div>
+              <div class="ft-time-label">tonight</div>
+            </div>
+            <div class="ft-dot-col">
+              <div class="ft-dot orange"></div>
+              <div class="ft-line"></div>
+            </div>
+            <div class="ft-content">
+              <div class="ft-title">Carb-Heavy Dinner</div>
+              <div class="ft-desc">100g+ carbs, 40g protein. Pasta, rice bowl, or similar. This is your pre-fuel meal.</div>
+            </div>
+          </div>
+
+          <div class="ft-item">
+            <div class="ft-time-col">
+              <div class="ft-time">9pm</div>
+              <div class="ft-time-label">tonight</div>
+            </div>
+            <div class="ft-dot-col">
+              <div class="ft-dot"></div>
+              <div class="ft-line"></div>
+            </div>
+            <div class="ft-content">
+              <div class="ft-title">Hydrate + Supplements</div>
+              <div class="ft-desc">Close your magnesium and zinc rings. 500ml water before bed.</div>
+            </div>
+          </div>
+
+          <div class="ft-item">
+            <div class="ft-time-col">
+              <div class="ft-time">10pm</div>
+              <div class="ft-time-label">tonight</div>
+            </div>
+            <div class="ft-dot-col">
+              <div class="ft-dot" style="background: #8B5CF6; box-shadow: 0 0 6px rgba(139,92,246,0.3);"></div>
+              <div class="ft-line"></div>
+            </div>
+            <div class="ft-content">
+              <div class="ft-title">Lights Out</div>
+              <div class="ft-desc">8+ hours sleep target. Heavy legs need full recovery — no compromises.</div>
+            </div>
+          </div>
+
+          <div class="ft-item">
+            <div class="ft-time-col">
+              <div class="ft-time">6am</div>
+              <div class="ft-time-label">morning</div>
+            </div>
+            <div class="ft-dot-col">
+              <div class="ft-dot red"></div>
+              <div class="ft-line"></div>
+            </div>
+            <div class="ft-content">
+              <div class="ft-title">Pre-Workout Fuel</div>
+              <div class="ft-desc">50g carbs + 30g protein. Oats + banana + protein shake. 500ml water. Caffeine if you need it — but not if you're fasting.</div>
+            </div>
+          </div>
+
+          <div class="ft-item">
+            <div class="ft-time-col">
+              <div class="ft-time">7am</div>
+              <div class="ft-time-label">session</div>
+            </div>
+            <div class="ft-dot-col">
+              <div class="ft-dot red"></div>
+            </div>
+            <div class="ft-content">
+              <div class="ft-title">Heavy Leg Day</div>
+              <div class="ft-desc">Glycogen loaded. Hydrated. Recovered. Go destroy it.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fasting Adjustment -->
+        <div style="background: #111118; border: 1px solid #1A1A25; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+            <div style="font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #444; font-family: 'JetBrains Mono', monospace;">Fasting Adjustment</div>
+            <div style="font-size: 9px; color: #FFB800; font-family: 'JetBrains Mono', monospace; padding: 3px 8px; background: rgba(255,184,0,0.08); border: 1px solid rgba(255,184,0,0.15); border-radius: 12px;">MODIFIED</div>
+          </div>
+          <div style="font-size: 13px; color: #999; line-height: 1.5;">
+            Your 18:6 window is <strong style="color:#FFB800;">shifted for tomorrow</strong> — eating opens at <strong style="color:#fff;">6am</strong> instead of 11am so you can fuel before legs. Window closes at <strong style="color:#fff;">12pm</strong>. Back to normal schedule Wednesday.
+          </div>
+        </div>
+
+        <!-- AI Coach -->
+        <div class="ai-correlation">
+          <div class="ai-tag" style="color: #FFB800;">AI Coach</div>
+          <div class="ai-text">"Last time you did heavy legs without carb loading the night before, your volume dropped 22% and you hit a wall on set 3 of squats. Don't make that mistake again. Eat big tonight."</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

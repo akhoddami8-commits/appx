@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App X — Widget Concepts</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #08080C;
+    color: #E0E0E8;
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 10000;
+  }
+
+  .page-header {
+    text-align: center;
+    padding: 50px 20px 10px;
+  }
+
+  .page-tag {
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+
+  .page-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .page-sub {
+    font-size: 14px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 70px;
+  }
+
+  /* ====== PHONE FRAME ====== */
+  .phones-row {
+    display: flex;
+    justify-content: center;
+    gap: 56px;
+    flex-wrap: wrap;
+    padding: 0 20px 100px;
+  }
+
+  .phone-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .group-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 20px;
+  }
+
+  .phone {
+    width: 393px;
+    height: 852px;
+    border-radius: 50px;
+    border: 2.5px solid #1C1C28;
+    overflow: hidden;
+    position: relative;
+    background: #000;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.02),
+      0 25px 80px rgba(0,0,0,0.8),
+      0 0 120px rgba(0, 210, 180, 0.015);
+  }
+
+  .phone.degen-phone {
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.02),
+      0 25px 80px rgba(0,0,0,0.8),
+      0 0 120px rgba(255, 59, 92, 0.02);
+  }
+
+  /* Dynamic Island */
+  .dynamic-island {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 126px;
+    height: 37px;
+    background: #000;
+    border-radius: 20px;
+    z-index: 20;
+  }
+
+  /* Status bar */
+  .status-bar-ios {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 17px 30px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    z-index: 15;
+  }
+
+  .status-icons {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  /* Wallpaper */
+  .wallpaper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wallpaper-normal {
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(0, 60, 80, 0.4) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(10, 20, 60, 0.5) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 50%, rgba(8, 12, 20, 1) 0%, #060610 100%);
+  }
+
+  .wallpaper-degen {
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(60, 10, 20, 0.4) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(40, 5, 30, 0.5) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 50%, rgba(12, 6, 10, 1) 0%, #08040A 100%);
+  }
+
+  /* Widget area */
+  .widget-area {
+    flex: 1;
+    padding: 68px 18px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Dock */
+  .dock {
+    padding: 10px 30px 8px;
+    margin: auto 8px 6px;
+    background: rgba(30, 30, 40, 0.55);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border-radius: 34px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .dock-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .home-indicator {
+    width: 140px;
+    height: 5px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 3px;
+    margin: 4px auto 8px;
+  }
+
+  /* ====== WIDGET BASE STYLES ====== */
+  .w {
+    border-radius: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .w-inner {
+    width: 100%;
+    height: 100%;
+    background: rgba(18, 18, 26, 0.82);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 24px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .w-inner.degen-inner {
+    background: rgba(24, 12, 18, 0.88);
+    border-color: rgba(255, 59, 92, 0.06);
+  }
+
+  .w-med { width: 357px; height: 170px; }
+  .w-sm { width: 170px; height: 170px; }
+  .w-row { display: flex; gap: 14px; }
+
+  /* Widget header */
+  .w-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .w-brand {
+    font-size: 11px;
+    font-weight: 700;
+    color: #00D2B4;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .w-brand.red { color: #FF3B5C; }
+  .w-brand.amber { color: #FFB800; }
+
+  .w-badge {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 9px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .w-badge.green { color: #00D2B4; background: rgba(0,210,180,0.08); border: 1px solid rgba(0,210,180,0.1); }
+  .w-badge.amber { color: #FFB800; background: rgba(255,184,0,0.08); border: 1px solid rgba(255,184,0,0.1); }
+  .w-badge.red { color: #FF3B5C; background: rgba(255,59,92,0.08); border: 1px solid rgba(255,59,92,0.1); }
+
+  .w-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ====== DASHBOARD WIDGET ====== */
+  .dash-body {
+    flex: 1;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .dash-ring-wrap {
+    position: relative;
+    width: 86px;
+    height: 86px;
+    flex-shrink: 0;
+  }
+
+  .dash-ring-wrap svg {
+    width: 86px;
+    height: 86px;
+    transform: rotate(-90deg);
+  }
+
+  .dash-ring-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .dash-strain-num {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: -1.5px;
+  }
+
+  .dash-strain-unit {
+    font-size: 8px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .dash-metrics {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dash-metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 9px;
+  }
+
+  .dash-metric-label {
+    font-size: 10px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .dash-metric-val {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .c-teal { color: #00D2B4; }
+  .c-white { color: #fff; }
+  .c-amber { color: #FFB800; }
+  .c-blue { color: #4A9EFF; }
+  .c-red { color: #FF3B5C; }
+  .c-purple { color: #8B5CF6; }
+
+  .dash-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .dash-foot-card {
+    flex: 1;
+    padding: 6px 8px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dash-foot-icon {
+    font-size: 12px;
+  }
+
+  .dash-foot-text {
+    font-size: 10px;
+    color: #888;
+    font-weight: 600;
+  }
+
+  .dash-foot-text span { color: #fff; }
+
+  /* ====== TRAIN WIDGET — PRE ====== */
+  .train-pre-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .train-workout-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .train-exercises {
+    font-size: 11px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.4;
+  }
+
+  .train-start-btn {
+    padding: 11px;
+    background: rgba(0, 210, 180, 0.1);
+    border: 1.5px solid rgba(0, 210, 180, 0.2);
+    border-radius: 14px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #00D2B4;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ====== TRAIN WIDGET — ACTIVE SET ====== */
+  .set-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .set-tap-zone {
+    width: 100px;
+    height: 100px;
+    border-radius: 22px;
+    background: rgba(0, 210, 180, 0.06);
+    border: 2px solid rgba(0, 210, 180, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    position: relative;
+    flex-shrink: 0;
+    box-shadow: 0 0 30px rgba(0, 210, 180, 0.08);
+    animation: tap-pulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes tap-pulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(0, 210, 180, 0.06); border-color: rgba(0, 210, 180, 0.2); }
+    50% { box-shadow: 0 0 40px rgba(0, 210, 180, 0.15); border-color: rgba(0, 210, 180, 0.35); }
+  }
+
+  .set-tap-set {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+
+  .set-tap-weight {
+    font-size: 30px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: -1.5px;
+  }
+
+  .set-tap-reps {
+    font-size: 11px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+
+  .set-info-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .set-exercise-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .set-progress-dots {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .set-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1A1A25;
+  }
+
+  .set-dot.done { background: #00D2B4; box-shadow: 0 0 6px rgba(0,210,180,0.4); }
+  .set-dot.current { background: #FFB800; box-shadow: 0 0 6px rgba(255,184,0,0.4); animation: dot-pulse 1.5s ease-in-out infinite; }
+
+  @keyframes dot-pulse {
+    0%, 100% { box-shadow: 0 0 4px rgba(255,184,0,0.3); }
+    50% { box-shadow: 0 0 10px rgba(255,184,0,0.6); }
+  }
+
+  .set-hr-live {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 9px;
+    margin-top: auto;
+  }
+
+  .set-hr-num {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+  }
+
+  .set-hr-bpm {
+    font-size: 9px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .set-hr-zone-pill {
+    font-size: 9px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 8px;
+    margin-left: auto;
+  }
+
+  .set-hr-zone-pill.z3 { color: #FFB800; background: rgba(255,184,0,0.1); }
+  .set-hr-zone-pill.z2 { color: #00D2B4; background: rgba(0,210,180,0.1); }
+
+  /* ====== TRAIN WIDGET — REST MODE ====== */
+  .rest-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .rest-hr-big {
+    font-size: 52px;
+    font-weight: 900;
+    color: #FFB800;
+    line-height: 1;
+    letter-spacing: -3px;
+  }
+
+  .rest-hr-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,184,0,0.6);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .rest-target-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .rest-arrow {
+    font-size: 10px;
+    color: #333;
+  }
+
+  .rest-target-num {
+    font-size: 14px;
+    font-weight: 700;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .rest-bar-track {
+    width: 90%;
+    height: 5px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .rest-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #FFB800, #00D2B4);
+    box-shadow: 0 0 10px rgba(0,210,180,0.3);
+  }
+
+  .rest-next-exercise {
+    font-size: 10px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 6px;
+  }
+
+  /* ====== TRAIN WIDGET — READY ====== */
+  .ready-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ready-tap-zone {
+    width: 100%;
+    padding: 16px;
+    border-radius: 18px;
+    background: rgba(0, 210, 180, 0.08);
+    border: 2px solid rgba(0, 210, 180, 0.25);
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0, 210, 180, 0.08);
+    animation: ready-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes ready-glow {
+    0%, 100% { box-shadow: 0 0 30px rgba(0, 210, 180, 0.06); }
+    50% { box-shadow: 0 0 50px rgba(0, 210, 180, 0.15); }
+  }
+
+  .ready-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .ready-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  .ready-detail {
+    font-size: 11px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .ready-hr-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .ready-hr-item {
+    text-align: center;
+  }
+
+  .ready-hr-item-label {
+    font-size: 8px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .ready-hr-item-val {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* ====== DEGEN WIDGET — IDLE ====== */
+  .degen-squares-row {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .degen-sq {
+    flex: 1;
+    height: 100%;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.1s ease;
+    cursor: pointer;
+  }
+
+  .degen-sq.drink {
+    background: rgba(255, 59, 92, 0.05);
+    border: 1.5px solid rgba(255, 59, 92, 0.12);
+  }
+
+  .degen-sq.sub1 {
+    background: rgba(139, 92, 246, 0.05);
+    border: 1.5px solid rgba(139, 92, 246, 0.12);
+  }
+
+  .degen-sq.sub2 {
+    background: rgba(255, 184, 0, 0.05);
+    border: 1.5px solid rgba(255, 184, 0, 0.12);
+  }
+
+  .degen-sq-emoji {
+    font-size: 28px;
+    line-height: 1;
+  }
+
+  .degen-sq-name {
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* ====== DEGEN WIDGET — ACTIVE ====== */
+  .degen-active-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .degen-count-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .degen-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .degen-pill.red { color: #FF3B5C; background: rgba(255,59,92,0.06); border: 1px solid rgba(255,59,92,0.1); }
+  .degen-pill.purple { color: #8B5CF6; background: rgba(139,92,246,0.06); border: 1px solid rgba(139,92,246,0.1); }
+  .degen-pill.amber { color: #FFB800; background: rgba(255,184,0,0.06); border: 1px solid rgba(255,184,0,0.1); }
+
+  .degen-pill-emoji { font-size: 12px; }
+
+  .degen-tap-row {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .degen-tap-btn {
+    flex: 1;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+
+  .degen-tap-btn.drink { background: rgba(255,59,92,0.06); border: 1px solid rgba(255,59,92,0.1); }
+  .degen-tap-btn.sub1 { background: rgba(139,92,246,0.06); border: 1px solid rgba(139,92,246,0.1); }
+  .degen-tap-btn.sub2 { background: rgba(255,184,0,0.06); border: 1px solid rgba(255,184,0,0.1); }
+
+  .degen-tap-emoji { font-size: 18px; }
+  .degen-tap-plus { font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+  .degen-projection-bar {
+    padding: 7px 10px;
+    background: rgba(255, 59, 92, 0.04);
+    border: 1px solid rgba(255, 59, 92, 0.08);
+    border-radius: 10px;
+    font-size: 10px;
+    color: #FF6B82;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .degen-projection-bar strong { color: #fff; font-size: 13px; }
+
+  /* ====== SMALL WIDGETS ====== */
+
+  /* Fuel small */
+  .fuel-sm-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .fuel-sm-eaten {
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .fuel-sm-burned {
+    font-size: 13px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .fuel-sm-burned span { color: #FFB800; font-weight: 600; }
+
+  .fuel-sm-net {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 8px;
+    margin-top: 4px;
+  }
+
+  .fuel-sm-net.deficit { color: #FF3B5C; background: rgba(255,59,92,0.06); }
+  .fuel-sm-net.surplus { color: #00D2B4; background: rgba(0,210,180,0.06); }
+
+  .fuel-sm-macros {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .fuel-sm-macro {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.04);
+    overflow: hidden;
+  }
+
+  .fuel-sm-macro-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  /* Rings small */
+  .rings-sm-body {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-mini {
+    position: relative;
+    width: 40px;
+    height: 40px;
+  }
+
+  .ring-mini svg {
+    width: 40px;
+    height: 40px;
+    transform: rotate(-90deg);
+  }
+
+  .ring-mini-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .ring-mini-label {
+    font-size: 7px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    margin-top: -2px;
+    letter-spacing: 0.5px;
+  }
+
+  .ring-mini-label.done { color: #00D2B4; }
+
+  .rings-sm-footer {
+    font-size: 10px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    margin-top: auto;
+  }
+
+  .rings-sm-footer span { color: #00D2B4; font-weight: 700; }
+
+  /* Fasting small */
+  .fast-sm-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .fast-sm-ring-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+  }
+
+  .fast-sm-ring-wrap svg {
+    width: 90px;
+    height: 90px;
+    transform: rotate(-90deg);
+  }
+
+  .fast-sm-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .fast-sm-time {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .fast-sm-label {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .fast-sm-protocol {
+    font-size: 9px;
+    color: #444;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    margin-top: auto;
+  }
+
+  .fast-sm-protocol span { color: #00D2B4; }
+
+  /* Quick action small */
+  .quick-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .quick-btn {
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+
+  .quick-btn.teal { background: rgba(0,210,180,0.05); border: 1px solid rgba(0,210,180,0.1); }
+  .quick-btn.blue { background: rgba(74,158,255,0.05); border: 1px solid rgba(74,158,255,0.1); }
+  .quick-btn.purple { background: rgba(139,92,246,0.05); border: 1px solid rgba(139,92,246,0.1); }
+  .quick-btn.amber { background: rgba(255,184,0,0.05); border: 1px solid rgba(255,184,0,0.1); }
+
+  .quick-btn-emoji { font-size: 18px; }
+  .quick-btn-label {
+    font-size: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  /* Section label */
+  .section-label-outer {
+    text-align: center;
+    padding: 60px 0 30px;
+  }
+
+  .section-label-text {
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-tag">App X / Widgets</div>
+  <div class="page-title">Home Screen Widgets</div>
+  <div class="page-sub">tap from home screen — never open the app</div>
+</div>
+
+<!-- ===== PHONE 1: DAILY DASHBOARD ===== -->
+<div class="phones-row">
+
+  <div class="phone-group">
+    <div class="group-label">Training Day — Dashboard</div>
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="status-bar-ios">
+        <span>9:41</span>
+        <div class="status-icons">
+          <span>•••</span>
+          <span>100%</span>
+        </div>
+      </div>
+      <div class="wallpaper wallpaper-normal">
+        <div class="widget-area">
+
+          <!-- Dashboard medium widget -->
+          <div class="w w-med">
+            <div class="w-inner">
+              <div class="w-head">
+                <div class="w-brand">APP X</div>
+                <div class="w-badge green">78% recovery</div>
+              </div>
+              <div class="dash-body">
+                <div class="dash-ring-wrap">
+                  <svg viewBox="0 0 44 44">
+                    <defs>
+                      <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#00D2B4" />
+                        <stop offset="80%" stop-color="#00B4D8" />
+                        <stop offset="100%" stop-color="#FFB800" />
+                      </linearGradient>
+                      <linearGradient id="slg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#4A3AFF" />
+                        <stop offset="100%" stop-color="#8B5CF6" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="4"/>
+                    <circle cx="22" cy="22" r="18" fill="none" stroke="url(#sg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="42"/>
+                    <circle cx="22" cy="22" r="13" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="3"/>
+                    <circle cx="22" cy="22" r="13" fill="none" stroke="url(#slg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="18" opacity="0.6"/>
+                  </svg>
+                  <div class="dash-ring-center">
+                    <div class="dash-strain-num">8.4</div>
+                    <div class="dash-strain-unit">strain</div>
+                  </div>
+                </div>
+                <div class="dash-metrics">
+                  <div class="dash-metric">
+                    <div class="dash-metric-label">Recovery</div>
+                    <div class="dash-metric-val c-teal">78%</div>
+                  </div>
+                  <div class="dash-metric">
+                    <div class="dash-metric-label">HR</div>
+                    <div class="dash-metric-val c-white">68 <span style="font-size:10px;color:#555;">bpm</span></div>
+                  </div>
+                  <div class="dash-metric">
+                    <div class="dash-metric-label">Sleep</div>
+                    <div class="dash-metric-val c-blue">7.2h</div>
+                  </div>
+                </div>
+              </div>
+              <div class="dash-footer">
+                <div class="dash-foot-card">
+                  <div class="dash-foot-icon">🏋️</div>
+                  <div class="dash-foot-text"><span>Leg Day</span> at 2pm</div>
+                </div>
+                <div class="dash-foot-card">
+                  <div class="dash-foot-icon">💊</div>
+                  <div class="dash-foot-text"><span>3</span>/7 rings</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Train pre-workout widget -->
+          <div class="w w-med">
+            <div class="w-inner">
+              <div class="w-head">
+                <div class="w-brand">TRAIN</div>
+                <div style="font-size:10px; color:#555; font-family:'JetBrains Mono',monospace;">2:00 PM</div>
+              </div>
+              <div class="train-pre-body">
+                <div class="train-workout-name">Leg Day — Day 3</div>
+                <div class="train-exercises">squats • rdls • leg press • lunges • calf raises</div>
+              </div>
+              <div class="train-start-btn">Start Workout</div>
+            </div>
+          </div>
+
+          <!-- Small widgets row -->
+          <div class="w-row">
+            <!-- Fuel -->
+            <div class="w w-sm">
+              <div class="w-inner">
+                <div class="w-head">
+                  <div class="w-brand">FUEL</div>
+                </div>
+                <div class="fuel-sm-body">
+                  <div class="fuel-sm-eaten">1,840</div>
+                  <div class="fuel-sm-burned">of <span>2,410</span> burned</div>
+                  <div class="fuel-sm-net deficit">-570 cal</div>
+                  <div class="fuel-sm-macros">
+                    <div class="fuel-sm-macro"><div class="fuel-sm-macro-fill" style="width:66%; background:#00D2B4;"></div></div>
+                    <div class="fuel-sm-macro"><div class="fuel-sm-macro-fill" style="width:75%; background:#FFB800;"></div></div>
+                    <div class="fuel-sm-macro"><div class="fuel-sm-macro-fill" style="width:84%; background:#8B5CF6;"></div></div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:8px;color:#444;font-family:'JetBrains Mono',monospace;margin-top:4px;">
+                  <span style="color:#00D2B4;">P 66%</span>
+                  <span style="color:#FFB800;">C 75%</span>
+                  <span style="color:#8B5CF6;">F 84%</span>
+                </div>
+              </div>
+            </div>
+            <!-- Rings -->
+            <div class="w w-sm">
+              <div class="w-inner">
+                <div class="w-head">
+                  <div class="w-brand">RINGS</div>
+                </div>
+                <div class="rings-sm-body">
+                  <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;">
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="#00D2B4" stroke-width="3" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+                        <div class="ring-mini-center" style="color:#00D2B4;">✓</div>
+                      </div>
+                      <div class="ring-mini-label done">Creat</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="#00D2B4" stroke-width="3" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+                        <div class="ring-mini-center" style="color:#00D2B4;">✓</div>
+                      </div>
+                      <div class="ring-mini-label done">Vit D</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="#00D2B4" stroke-width="3" stroke-dasharray="56.5" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+                        <div class="ring-mini-center" style="color:#00D2B4;">✓</div>
+                      </div>
+                      <div class="ring-mini-label done">Iron</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="#FFB800" stroke-width="3" stroke-dasharray="56.5" stroke-dashoffset="28" stroke-linecap="round"/></svg>
+                        <div class="ring-mini-center" style="color:#fff;">50</div>
+                      </div>
+                      <div class="ring-mini-label">Fish O</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/></svg>
+                        <div class="ring-mini-center" style="color:#444;">—</div>
+                      </div>
+                      <div class="ring-mini-label">Mag</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div class="ring-mini">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/></svg>
+                        <div class="ring-mini-center" style="color:#444;">—</div>
+                      </div>
+                      <div class="ring-mini-label">Zinc</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rings-sm-footer"><span>3</span>/7 closed</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="dock">
+          <div class="dock-icon">📱</div>
+          <div class="dock-icon">💬</div>
+          <div class="dock-icon">📷</div>
+          <div class="dock-icon">🎵</div>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PHONE 2: MID-WORKOUT ===== -->
+  <div class="phone-group">
+    <div class="group-label">Mid-Workout — Widget States</div>
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="status-bar-ios">
+        <span>2:38</span>
+        <div class="status-icons">
+          <span>•••</span>
+          <span>82%</span>
+        </div>
+      </div>
+      <div class="wallpaper wallpaper-normal">
+        <div class="widget-area">
+
+          <!-- Active set -->
+          <div class="w w-med">
+            <div class="w-inner">
+              <div class="w-head">
+                <div class="w-brand amber">ACTIVE SET</div>
+                <div style="font-size:11px; color:#fff; font-family:'JetBrains Mono',monospace; font-weight:600;">42:18</div>
+              </div>
+              <div class="set-body">
+                <div class="set-tap-zone">
+                  <div class="set-tap-set">SET 3</div>
+                  <div class="set-tap-weight">225</div>
+                  <div class="set-tap-reps">× 6 reps</div>
+                </div>
+                <div class="set-info-col">
+                  <div class="set-exercise-name">Barbell Squat</div>
+                  <div class="set-progress-dots">
+                    <div class="set-dot done"></div>
+                    <div class="set-dot done"></div>
+                    <div class="set-dot current"></div>
+                    <div class="set-dot"></div>
+                    <div style="font-size:9px;color:#444;font-family:'JetBrains Mono',monospace;margin-left:4px;">3/4</div>
+                  </div>
+                  <div class="set-hr-live">
+                    <div class="set-hr-num">156</div>
+                    <div class="set-hr-bpm">BPM</div>
+                    <div class="set-hr-zone-pill z3">ZONE 3</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rest mode -->
+          <div class="w w-med">
+            <div class="w-inner">
+              <div class="w-head">
+                <div class="w-brand">SMART REST</div>
+                <div class="w-badge amber">1:22</div>
+              </div>
+              <div class="rest-body">
+                <div class="rest-hr-label">CURRENT HR</div>
+                <div class="rest-hr-big">132</div>
+                <div class="rest-target-line">
+                  <div class="rest-arrow">↓</div>
+                  <div class="rest-target-num">108 bpm target</div>
+                </div>
+                <div class="rest-bar-track">
+                  <div class="rest-bar-fill" style="width:62%;"></div>
+                </div>
+                <div class="rest-next-exercise">next: squat set 4 — 225 × 6</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ready state -->
+          <div class="w w-med">
+            <div class="w-inner">
+              <div class="w-head">
+                <div class="w-brand" style="color:#00D2B4;">YOU'RE READY</div>
+                <div class="w-badge green">2:14 rest</div>
+              </div>
+              <div class="ready-body">
+                <div class="ready-tap-zone">
+                  <div class="ready-label">TAP TO START</div>
+                  <div class="ready-title">Barbell Squat — Set 4</div>
+                  <div class="ready-detail">225 × 6 reps</div>
+                </div>
+                <div class="ready-hr-row">
+                  <div class="ready-hr-item">
+                    <div class="ready-hr-item-label">HR NOW</div>
+                    <div class="ready-hr-item-val c-teal">106</div>
+                  </div>
+                  <div class="ready-hr-item">
+                    <div class="ready-hr-item-label">TARGET</div>
+                    <div class="ready-hr-item-val" style="color:#555;">108</div>
+                  </div>
+                  <div class="ready-hr-item">
+                    <div class="ready-hr-item-label">ZONE</div>
+                    <div class="ready-hr-item-val c-teal">2</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="dock">
+          <div class="dock-icon">📱</div>
+          <div class="dock-icon">💬</div>
+          <div class="dock-icon">📷</div>
+          <div class="dock-icon">🎵</div>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PHONE 3: DEGEN NIGHT ===== -->
+  <div class="phone-group">
+    <div class="group-label">Friday Night — Degen Mode</div>
+    <div class="phone degen-phone">
+      <div class="dynamic-island"></div>
+      <div class="status-bar-ios">
+        <span>11:47</span>
+        <div class="status-icons">
+          <span>•••</span>
+          <span>54%</span>
+        </div>
+      </div>
+      <div class="wallpaper wallpaper-degen">
+        <div class="widget-area">
+
+          <!-- Degen idle -->
+          <div class="w w-med">
+            <div class="w-inner degen-inner">
+              <div class="w-head">
+                <div class="w-brand red">😈 DEGEN MODE</div>
+                <div style="font-size:10px;color:#553040;font-family:'JetBrains Mono',monospace;">tap to log</div>
+              </div>
+              <div class="degen-squares-row">
+                <div class="degen-sq drink">
+                  <div class="degen-sq-emoji">🥃</div>
+                  <div class="degen-sq-name c-red">DRINK</div>
+                </div>
+                <div class="degen-sq sub1">
+                  <div class="degen-sq-emoji">💎</div>
+                  <div class="degen-sq-name c-purple">K</div>
+                </div>
+                <div class="degen-sq sub2">
+                  <div class="degen-sq-emoji">⚡</div>
+                  <div class="degen-sq-name c-amber">COKE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Degen active (mid-night) -->
+          <div class="w w-med">
+            <div class="w-inner degen-inner">
+              <div class="w-head">
+                <div class="w-brand red">😈 ACTIVE</div>
+                <div class="w-badge red">3h 22m</div>
+              </div>
+              <div class="degen-active-body">
+                <div class="degen-count-pills">
+                  <div class="degen-pill red"><span class="degen-pill-emoji">🥃</span> 6</div>
+                  <div class="degen-pill purple"><span class="degen-pill-emoji">💎</span> 1</div>
+                  <div class="degen-pill amber"><span class="degen-pill-emoji">⚡</span> 0</div>
+                </div>
+                <div class="degen-tap-row">
+                  <div class="degen-tap-btn drink">
+                    <div class="degen-tap-emoji">🥃</div>
+                    <div class="degen-tap-plus c-red">+1</div>
+                  </div>
+                  <div class="degen-tap-btn sub1">
+                    <div class="degen-tap-emoji">💎</div>
+                    <div class="degen-tap-plus c-purple">+1</div>
+                  </div>
+                  <div class="degen-tap-btn sub2">
+                    <div class="degen-tap-emoji">⚡</div>
+                    <div class="degen-tap-plus c-amber">+1</div>
+                  </div>
+                </div>
+                <div class="degen-projection-bar">
+                  <span>Projected recovery</span>
+                  <strong>32%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Small widgets row -->
+          <div class="w-row">
+            <!-- Fasting -->
+            <div class="w w-sm">
+              <div class="w-inner">
+                <div class="w-head">
+                  <div class="w-brand">FAST</div>
+                  <div class="w-badge red">FASTING</div>
+                </div>
+                <div class="fast-sm-body">
+                  <div class="fast-sm-ring-wrap">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="4"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,59,92,0.15)" stroke-width="4" stroke-dasharray="4 3"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#00D2B4" stroke-width="4" stroke-linecap="round" stroke-dasharray="28 85" opacity="0.35"/>
+                    </svg>
+                    <div class="fast-sm-center">
+                      <div class="fast-sm-time">14:22</div>
+                      <div class="fast-sm-label">elapsed</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="fast-sm-protocol">18:6 — opens <span>11am</span></div>
+              </div>
+            </div>
+            <!-- Quick actions -->
+            <div class="w w-sm">
+              <div class="w-inner">
+                <div class="w-head">
+                  <div class="w-brand">QUICK</div>
+                </div>
+                <div class="quick-grid">
+                  <div class="quick-btn teal">
+                    <div class="quick-btn-emoji">📸</div>
+                    <div class="quick-btn-label c-teal">LOG MEAL</div>
+                  </div>
+                  <div class="quick-btn blue">
+                    <div class="quick-btn-emoji">💧</div>
+                    <div class="quick-btn-label c-blue">+ WATER</div>
+                  </div>
+                  <div class="quick-btn purple">
+                    <div class="quick-btn-emoji">💊</div>
+                    <div class="quick-btn-label c-purple">SUPPS</div>
+                  </div>
+                  <div class="quick-btn amber">
+                    <div class="quick-btn-emoji">🏋️</div>
+                    <div class="quick-btn-label c-amber">TRAIN</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="dock" style="background:rgba(24,12,18,0.55);">
+          <div class="dock-icon">📱</div>
+          <div class="dock-icon">💬</div>
+          <div class="dock-icon">📷</div>
+          <div class="dock-icon">🎵</div>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

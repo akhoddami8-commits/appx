@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App X — Master Showcase</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: #06060A;
+    color: #E0E0E8;
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 10000;
+  }
+
+  /* ===== NAV ===== */
+  .nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 16px 20px;
+    background: rgba(6, 6, 10, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .nav a {
+    text-decoration: none;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #444;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .nav a:hover {
+    color: #00D2B4;
+    background: rgba(0, 210, 180, 0.06);
+  }
+
+  .nav-brand {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #fff !important;
+    letter-spacing: 3px !important;
+    margin-right: 24px;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 40px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0, 210, 180, 0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    font-size: 11px;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    color: #00D2B4;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 24px;
+    opacity: 0.7;
+  }
+
+  .hero-title {
+    font-size: 72px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -3px;
+    line-height: 0.95;
+    margin-bottom: 20px;
+  }
+
+  .hero-title span {
+    background: linear-gradient(135deg, #00D2B4, #4A9EFF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 16px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    max-width: 500px;
+    line-height: 1.6;
+    margin-bottom: 40px;
+  }
+
+  .hero-tagline {
+    font-size: 13px;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    border: 1px solid #1A1A25;
+    border-radius: 100px;
+  }
+
+  .hero-scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    font-size: 10px;
+    color: #333;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    animation: scroll-hint 2s ease-in-out infinite;
+  }
+
+  @keyframes scroll-hint {
+    0%, 100% { transform: translateY(0); opacity: 0.3; }
+    50% { transform: translateY(8px); opacity: 0.6; }
+  }
+
+  /* ===== SECTION STRUCTURE ===== */
+  .showcase-section {
+    padding: 100px 40px 40px;
+    position: relative;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .section-number {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 4px;
+    color: #00D2B4;
+    margin-bottom: 12px;
+    opacity: 0.6;
+  }
+
+  .section-title {
+    font-size: 36px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+  }
+
+  .section-sub {
+    font-size: 14px;
+    color: #555;
+    font-family: 'JetBrains Mono', monospace;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .section-divider {
+    width: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #1A1A25, transparent);
+    margin: 80px auto;
+  }
+
+  /* ===== IFRAME CONTAINERS ===== */
+  .iframe-wrap {
+    width: 100%;
+    max-width: 1400px;
+    margin: 40px auto 0;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid #1A1A25;
+    background: #0A0A0F;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255,255,255,0.03);
+    position: relative;
+  }
+
+  .iframe-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 210, 180, 0.3), transparent);
+    z-index: 2;
+  }
+
+  .iframe-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #0D0D14;
+    border-bottom: 1px solid #1A1A25;
+  }
+
+  .iframe-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #1A1A25;
+  }
+
+  .iframe-dot.r { background: #FF3B5C; opacity: 0.6; }
+  .iframe-dot.y { background: #FFB800; opacity: 0.6; }
+  .iframe-dot.g { background: #00D2B4; opacity: 0.6; }
+
+  .iframe-url {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #333;
+    letter-spacing: 1px;
+  }
+
+  .iframe-wrap iframe {
+    width: 100%;
+    border: none;
+    display: block;
+    background: #0A0A0F;
+  }
+
+  /* ===== FEATURE HIGHLIGHTS ===== */
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    max-width: 1200px;
+    margin: 60px auto 0;
+  }
+
+  .highlight-card {
+    background: #0D0D14;
+    border: 1px solid #1A1A25;
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .highlight-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 210, 180, 0.2), transparent);
+  }
+
+  .highlight-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .highlight-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .highlight-desc {
+    font-size: 12px;
+    color: #555;
+    line-height: 1.6;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ===== TECH STACK ===== */
+  .tech-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 900px;
+    margin: 40px auto 0;
+  }
+
+  .tech-pill {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #444;
+    padding: 8px 16px;
+    background: #0D0D14;
+    border: 1px solid #1A1A25;
+    border-radius: 100px;
+    letter-spacing: 1px;
+  }
+
+  .tech-pill span { color: #00D2B4; }
+
+  /* ===== FOOTER ===== */
+  .showcase-footer {
+    text-align: center;
+    padding: 80px 40px 60px;
+  }
+
+  .footer-line {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #222;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* ===== COLORS QUICK ROW ===== */
+  .colors-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    max-width: 800px;
+    margin: 40px auto 0;
+  }
+
+  .color-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .color-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.04);
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  }
+
+  .color-name {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #444;
+    letter-spacing: 1px;
+  }
+
+  .color-hex {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #333;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .hero-title { font-size: 44px; letter-spacing: -2px; }
+    .section-title { font-size: 28px; }
+    .nav { gap: 2px; padding: 12px 8px; }
+    .nav a { font-size: 9px; padding: 6px 10px; }
+    .showcase-section { padding: 80px 20px 20px; }
+    .iframe-wrap { border-radius: 12px; margin-left: 10px; margin-right: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#" class="nav-brand">APP X</a>
+  <a href="#brand">Brand</a>
+  <a href="#hud">HUD</a>
+  <a href="#nutrition">Nutrition</a>
+  <a href="#flows">Flows</a>
+  <a href="#widgets">Widgets</a>
+  <a href="#features">Features</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#screens">Screens</a>
+  <a href="#models">Models</a>
+  <a href="#components">Components</a>
+  <a href="#wearables">Wearables</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-tag">Product Concept — V1</div>
+  <h1 class="hero-title">APP <span>X</span></h1>
+  <p class="hero-sub">We make YOUR wearable better, whatever it is. Starting with Whoop. Then all of them.</p>
+  <div class="hero-tagline">warmup → train → eat → recover → repeat</div>
+  <div class="hero-scroll-hint">scroll to explore ↓</div>
+</section>
+
+<!-- ===== 01: BRAND IDENTITY ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="brand">
+  <div class="section-header">
+    <div class="section-number">01</div>
+    <h2 class="section-title">Brand Identity</h2>
+    <p class="section-sub">Dark + premium + raw + futuristic. Like a fighter jet HUD meets gym culture. Zero corporate bullshit.</p>
+  </div>
+
+  <div class="colors-row">
+    <div class="color-chip">
+      <div class="color-circle" style="background: #00D2B4;"></div>
+      <div class="color-name">Primary</div>
+      <div class="color-hex">#00D2B4</div>
+    </div>
+    <div class="color-chip">
+      <div class="color-circle" style="background: #FFB800;"></div>
+      <div class="color-name">Warning</div>
+      <div class="color-hex">#FFB800</div>
+    </div>
+    <div class="color-chip">
+      <div class="color-circle" style="background: #FF3B5C;"></div>
+      <div class="color-name">Degen</div>
+      <div class="color-hex">#FF3B5C</div>
+    </div>
+    <div class="color-chip">
+      <div class="color-circle" style="background: #8B5CF6;"></div>
+      <div class="color-name">Sleep</div>
+      <div class="color-hex">#8B5CF6</div>
+    </div>
+    <div class="color-chip">
+      <div class="color-circle" style="background: #4A9EFF;"></div>
+      <div class="color-name">Water</div>
+      <div class="color-hex">#4A9EFF</div>
+    </div>
+  </div>
+
+  <div class="tech-row" style="margin-top: 30px;">
+    <div class="tech-pill"><span>Inter</span> — UI text</div>
+    <div class="tech-pill"><span>JetBrains Mono</span> — data readouts</div>
+    <div class="tech-pill">Tone: <span>brutally honest friend</span></div>
+  </div>
+
+  <div class="iframe-wrap" style="margin-top: 50px;">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Brand_Guidelines.html</div>
+    </div>
+    <iframe src="AppX_Brand_Guidelines.html" style="height: 800px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 02: HUD CONCEPT ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="hud">
+  <div class="section-header">
+    <div class="section-number">02</div>
+    <h2 class="section-title">HUD Dashboard</h2>
+    <p class="section-sub">Three core screens — main dashboard with strain ring, live workout HUD, and degen mode damage report. All dark. All data-forward.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_HUD_Concept.html</div>
+    </div>
+    <iframe src="AppX_HUD_Concept.html" style="height: 1200px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 03: NUTRITION TAB ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="nutrition">
+  <div class="section-header">
+    <div class="section-number">03</div>
+    <h2 class="section-title">Nutrition Dashboard</h2>
+    <p class="section-sub">Calorie balance engine, macro rings, supplement tracking, fasting windows, photo logging, and AI-powered pre-fuel alerts. Three scrollable screens.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Nutrition_Concept.html</div>
+    </div>
+    <iframe src="AppX_Nutrition_Concept.html" style="height: 1200px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 04: USER FLOWS ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="flows">
+  <div class="section-header">
+    <div class="section-number">04</div>
+    <h2 class="section-title">User Flows</h2>
+    <p class="section-sub">Three core flows mapped out — morning routine to training, widget-driven workout session, and degen mode to damage report to comeback protocol.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_User_Flows.html</div>
+    </div>
+    <iframe src="AppX_User_Flows.html" style="height: 1400px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 05: WIDGET CONCEPTS ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="widgets">
+  <div class="section-header">
+    <div class="section-number">05</div>
+    <h2 class="section-title">Home Screen Widgets</h2>
+    <p class="section-sub">iOS WidgetKit concepts — tap from your home screen, never open the app. Training day dashboard, mid-workout states, and Friday night degen mode.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Widget_Concepts.html</div>
+    </div>
+    <iframe src="AppX_Widget_Concepts.html" style="height: 1100px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 06: FEATURE OVERVIEW ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="features">
+  <div class="section-header">
+    <div class="section-number">06</div>
+    <h2 class="section-title">Feature Overview</h2>
+    <p class="section-sub">19 features across 6 build phases. Everything from smart warmups to jet lag protocols.</p>
+  </div>
+
+  <div class="highlights-grid">
+    <div class="highlight-card">
+      <div class="highlight-icon">🏋️</div>
+      <div class="highlight-title">Strength Trainer 2.0</div>
+      <div class="highlight-desc">Set-by-set tracking, auto progression, widget-driven tap logging. Everything Whoop should have built.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🔥</div>
+      <div class="highlight-title">Smart Warmup</div>
+      <div class="highlight-desc">AI generates stretches + warmup based on today's workout. Live countdown timer, mobility focus.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🍗</div>
+      <div class="highlight-title">Nutrition Dashboard</div>
+      <div class="highlight-desc">Calorie balance vs strain, macro rings, supplement rings, photo logging, fasting windows, food timing AI.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">💀</div>
+      <div class="highlight-title">Degen Mode</div>
+      <div class="highlight-desc">Drink/substance logging via widget taps. HR correlation engine. Damage reports. Comeback protocol. Sleep deprivation tracking.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">❤️</div>
+      <div class="highlight-title">Smart Rest Timer</div>
+      <div class="highlight-desc">HR-based rest periods. Tells you when your heart rate has recovered enough to start the next set. Not a clock — your body.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🧠</div>
+      <div class="highlight-title">Recovery Auto-Programming</div>
+      <div class="highlight-desc">Adjusts your training plan based on recovery score. Green = push it. Red = deload. The app programs itself.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🌅</div>
+      <div class="highlight-title">Morning Check-In</div>
+      <div class="highlight-desc">2-3 contextual questions when you open the app. Replaces Whoop's boring journal. One tap per question max.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">📱</div>
+      <div class="highlight-title">Widget-First Design</div>
+      <div class="highlight-desc">Home screen widgets for everything. Start workouts, log sets, track degen nights — all without opening the app.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🤖</div>
+      <div class="highlight-title">Custom LLM Connection</div>
+      <div class="highlight-desc">Bring your own API key for Claude or GPT. Personal AI coach with full access to your data history.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">😴</div>
+      <div class="highlight-title">Sleep Debt Ledger</div>
+      <div class="highlight-desc">Running tally of sleep debt. Shows how many good nights you need to break even. Weekly payoff tracking.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">👥</div>
+      <div class="highlight-title">Social Gym</div>
+      <div class="highlight-desc">Real-time feed of friends' strain and sessions. Leaderboards. Challenges. Community accountability.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">⌚</div>
+      <div class="highlight-title">Multi-Device Support</div>
+      <div class="highlight-desc">Whoop, Oura, Apple Watch, Garmin, Fitbit. Data abstraction layer normalizes everything. One app, any wearable.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🎯</div>
+      <div class="highlight-title">Goals Tab</div>
+      <div class="highlight-desc">Sub-20min 5K? 225 bench? AI builds a progressive plan, tracks every session toward your milestone, and adjusts weekly.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🏃</div>
+      <div class="highlight-title">Endurance & GPS</div>
+      <div class="highlight-desc">Strava-level route mapping, per-km splits, HR zone tracking, pace trends. For running, biking, rowing — all endurance.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">📸</div>
+      <div class="highlight-title">Gym Photo Diary</div>
+      <div class="highlight-desc">Post-workout physique photos tagged with training data. Timeline view, side-by-side comparisons. Your body is data too.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">👟</div>
+      <div class="highlight-title">Shoe & Gear Tracker</div>
+      <div class="highlight-desc">Which shoes make you faster? Track mileage, pace correlation, replacement alerts. Extends to lifting gear and PRs.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">💩</div>
+      <div class="highlight-title">Gut Health Tracker</div>
+      <div class="highlight-desc">Bristol scale logging, fiber correlation, weekly gut score. Because how you shit actually matters for recovery.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">✈️</div>
+      <div class="highlight-title">Flight Tracker</div>
+      <div class="highlight-desc">Cross-ocean trip? Full jet lag protocol — supplement timing, sleep shifts, meal recs, multi-day recovery plan. Works for athletes and degens alike.</div>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">⭕</div>
+      <div class="highlight-title">Perfect Day Rings</div>
+      <div class="highlight-desc">Three concentric rings — Nutrition, Recovery, Strain. Close all three for a Perfect Day. The daily engagement loop that drives everything.</div>
+    </div>
+  </div>
+
+  <div class="tech-row" style="margin-top: 40px;">
+    <div class="tech-pill"><span>Whoop 5.0</span> BLE + REST API</div>
+    <div class="tech-pill"><span>Oura</span> REST API</div>
+    <div class="tech-pill"><span>Apple Watch</span> HealthKit</div>
+    <div class="tech-pill"><span>Garmin</span> Connect IQ</div>
+    <div class="tech-pill"><span>Fitbit</span> Health Connect</div>
+    <div class="tech-pill"><span>iOS WidgetKit</span></div>
+    <div class="tech-pill"><span>Vision AI</span> photo logging</div>
+  </div>
+</section>
+
+<!-- ===== 07: ARCHITECTURE ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="architecture">
+  <div class="section-header">
+    <div class="section-number">07</div>
+    <h2 class="section-title">Technical Architecture</h2>
+    <p class="section-sub">React Native + Expo, TypeScript, Redux Toolkit. Complete tech stack, project structure, data flow, and Cursor AI setup — everything needed to start building.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Cursor_Architecture.html</div>
+    </div>
+    <iframe src="AppX_Cursor_Architecture.html" style="height: 1200px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 08: SCREEN MAP ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="screens">
+  <div class="section-header">
+    <div class="section-number">08</div>
+    <h2 class="section-title">Screen Map — Phase 1</h2>
+    <p class="section-sub">Every screen in Phase 1 defined — what's on it, what happens on tap, every state. The blueprint Cursor uses to build each screen.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Screen_Map.html</div>
+    </div>
+    <iframe src="AppX_Screen_Map.html" style="height: 1400px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 09: DATA MODELS ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="models">
+  <div class="section-header">
+    <div class="section-number">09</div>
+    <h2 class="section-title">Data Models</h2>
+    <p class="section-sub">Every TypeScript interface in the app — users, workouts, nutrition, sleep, wearables, goals, degen events, and the full Redux store shape. Copy-paste ready for Cursor.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Data_Models.html</div>
+    </div>
+    <iframe src="AppX_Data_Models.html" style="height: 1400px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 10: COMPONENT LIBRARY ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="components">
+  <div class="section-header">
+    <div class="section-number">10</div>
+    <h2 class="section-title">Component Library</h2>
+    <p class="section-sub">20 reusable UI components — visual previews, props tables, JSX usage examples, and design tokens. The building blocks Cursor uses to assemble every screen.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Component_Library.html</div>
+    </div>
+    <iframe src="AppX_Component_Library.html" style="height: 1400px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== 11: WEARABLE INTEGRATION ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-section" id="wearables">
+  <div class="section-header">
+    <div class="section-number">11</div>
+    <h2 class="section-title">Wearable Integration Guide</h2>
+    <p class="section-sub">API specs for Whoop, Oura, Apple Watch, Garmin, and Fitbit. Auth flows, endpoints, rate limits, and the normalization layer that makes them all speak the same language.</p>
+  </div>
+
+  <div class="iframe-wrap">
+    <div class="iframe-toolbar">
+      <div class="iframe-dot r"></div>
+      <div class="iframe-dot y"></div>
+      <div class="iframe-dot g"></div>
+      <div class="iframe-url">AppX_Wearable_Integration.html</div>
+    </div>
+    <iframe src="AppX_Wearable_Integration.html" style="height: 1400px;" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<div class="section-divider"></div>
+
+<section class="showcase-footer">
+  <div style="font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 12px; letter-spacing: -1px;">Ready to build.</div>
+  <div style="font-size: 13px; color: #555; font-family: 'JetBrains Mono', monospace; max-width: 500px; margin: 0 auto 40px; line-height: 1.6;">Feature map. Brand identity. Visual concepts. Architecture. Screen specs. Data models. Component library. Wearable integration. 11 documents. Everything a two-person team needs to open Cursor and start shipping.</div>
+  <div class="footer-line">App X — Product Concept V1 — February 2026</div>
+  <div style="margin-top: 12px; font-size: 10px; color: #1A1A25; font-family: 'JetBrains Mono', monospace;">built by two people who think whoop can do better</div>
+</section>
+
+</body>
+</html>

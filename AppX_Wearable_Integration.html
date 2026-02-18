@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App X - Wearable Integration Guide (Doc 05)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0A0A0F;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' /%3E%3C/filter%3E%3Crect width='100' height='100' fill='%23fff' filter='url(%23noise)' /%3E%3C/svg%3E");
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 80px;
+            text-align: center;
+        }
+
+        .doc-number {
+            display: inline-block;
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00D2B4;
+            letter-spacing: 1px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 52px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #00D2B4 0%, #8B5CF6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #A0A0A8;
+            max-width: 800px;
+            margin: 0 auto;
+            font-weight: 400;
+        }
+
+        /* Sections */
+        section {
+            margin-bottom: 80px;
+        }
+
+        h2 {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 32px;
+            color: #FFFFFF;
+        }
+
+        h3 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-top: 32px;
+            margin-bottom: 16px;
+            color: #00D2B4;
+        }
+
+        p, li {
+            font-size: 16px;
+            color: #A0A0A8;
+            margin-bottom: 16px;
+            line-height: 1.8;
+        }
+
+        .content-text {
+            margin-bottom: 24px;
+        }
+
+        /* Cards */
+        .card {
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #FFFFFF;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-label {
+            display: inline-block;
+            background: #1A1A25;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #FFB800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Architecture Diagram */
+        .diagram-container {
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 40px;
+            margin: 32px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        .device-box {
+            background: #0A0A0F;
+            border: 2px solid #1A1A25;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            min-width: 140px;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .device-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .device-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #FFFFFF;
+        }
+
+        .device-type {
+            font-size: 12px;
+            color: #A0A0A8;
+            margin-top: 4px;
+        }
+
+        .arrow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #00D2B4;
+            flex: 0 0 auto;
+            font-size: 24px;
+        }
+
+        .normalizer-box {
+            background: linear-gradient(135deg, rgba(0, 210, 180, 0.1), rgba(139, 92, 246, 0.1));
+            border: 2px solid #00D2B4;
+            border-radius: 10px;
+            padding: 24px;
+            text-align: center;
+            min-width: 200px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .normalizer-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #00D2B4;
+        }
+
+        .normalizer-desc {
+            font-size: 12px;
+            color: #A0A0A8;
+            margin-top: 8px;
+        }
+
+        .output-box {
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.1), rgba(0, 210, 180, 0.1));
+            border: 2px solid #4A9EFF;
+            border-radius: 10px;
+            padding: 24px;
+            text-align: center;
+            min-width: 200px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .output-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #4A9EFF;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #1A1A25;
+        }
+
+        th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #00D2B4;
+            font-size: 14px;
+            border-bottom: 1px solid #2A2A35;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #1A1A25;
+            font-size: 14px;
+            color: #A0A0A8;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #161620;
+        }
+
+        .check {
+            color: #00D2B4;
+            font-weight: 600;
+        }
+
+        .cross {
+            color: #FF3B5C;
+        }
+
+        .metric-primary {
+            color: #FFB800;
+            font-weight: 600;
+        }
+
+        .metric-secondary {
+            color: #A0A0A8;
+        }
+
+        /* Code Blocks */
+        .code-block {
+            background: #0A0A0F;
+            border: 1px solid #1A1A25;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            margin: 24px 0;
+        }
+
+        .code-block code {
+            color: #A0A0A8;
+        }
+
+        .keyword {
+            color: #00D2B4;
+        }
+
+        .string {
+            color: #FFB800;
+        }
+
+        .number {
+            color: #8B5CF6;
+        }
+
+        .comment {
+            color: #555560;
+        }
+
+        .property {
+            color: #4A9EFF;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin-left: 24px;
+            margin-bottom: 24px;
+        }
+
+        li {
+            margin-bottom: 12px;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(135deg, rgba(0, 210, 180, 0.1), rgba(74, 158, 255, 0.05));
+            border-left: 4px solid #00D2B4;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 24px 0;
+        }
+
+        .info-box-title {
+            font-weight: 600;
+            color: #00D2B4;
+            margin-bottom: 8px;
+        }
+
+        .info-box-content {
+            color: #A0A0A8;
+            font-size: 14px;
+        }
+
+        /* Warning Box */
+        .warning-box {
+            background: linear-gradient(135deg, rgba(255, 59, 92, 0.1), rgba(255, 184, 0, 0.05));
+            border-left: 4px solid #FF3B5C;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 24px 0;
+        }
+
+        .warning-box-title {
+            font-weight: 600;
+            color: #FF3B5C;
+            margin-bottom: 8px;
+        }
+
+        /* Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin: 24px 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin: 24px 0;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px;
+            border-top: 1px solid #1A1A25;
+            margin-top: 80px;
+            color: #555560;
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .diagram-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .arrow-container {
+                transform: rotate(90deg);
+                height: auto;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            main {
+                padding: 40px 20px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            h2 {
+                font-size: 28px;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 10px 12px;
+            }
+        }
+
+        /* Phase Timeline */
+        .phase-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .phase {
+            background: #111118;
+            border-left: 4px solid #00D2B4;
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .phase.phase-2 {
+            border-left-color: #8B5CF6;
+        }
+
+        .phase.phase-3 {
+            border-left-color: #FFB800;
+        }
+
+        .phase.phase-4 {
+            border-left-color: #4A9EFF;
+        }
+
+        .phase.phase-5 {
+            border-left-color: #FF3B5C;
+        }
+
+        .phase-number {
+            font-weight: 700;
+            font-size: 18px;
+            min-width: 50px;
+            color: #00D2B4;
+        }
+
+        .phase.phase-2 .phase-number {
+            color: #8B5CF6;
+        }
+
+        .phase.phase-3 .phase-number {
+            color: #FFB800;
+        }
+
+        .phase.phase-4 .phase-number {
+            color: #4A9EFF;
+        }
+
+        .phase.phase-5 .phase-number {
+            color: #FF3B5C;
+        }
+
+        .phase-content {
+            flex: 1;
+        }
+
+        .phase-title {
+            font-weight: 600;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+        }
+
+        .phase-desc {
+            font-size: 14px;
+            color: #A0A0A8;
+        }
+
+        /* OAuth Flow Diagram */
+        .oauth-flow {
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 32px;
+            margin: 24px 0;
+        }
+
+        .flow-step {
+            background: #0A0A0F;
+            border: 1px solid #1A1A25;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .flow-step::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            background: #00D2B4;
+            border-radius: 50%;
+            border: 3px solid #111118;
+        }
+
+        .flow-step:last-child::after {
+            display: none;
+        }
+
+        .flow-title {
+            font-weight: 600;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+        }
+
+        .flow-desc {
+            font-size: 14px;
+            color: #A0A0A8;
+        }
+
+        /* Highlight */
+        .highlight {
+            background: rgba(0, 210, 180, 0.1);
+            border-left: 3px solid #00D2B4;
+            padding-left: 16px;
+            margin: 16px 0;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #1A1A25;
+            color: #00D2B4;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .badge.primary {
+            background: rgba(0, 210, 180, 0.2);
+            color: #00D2B4;
+        }
+
+        .badge.secondary {
+            background: rgba(255, 184, 0, 0.2);
+            color: #FFB800;
+        }
+
+        .badge.danger {
+            background: rgba(255, 59, 92, 0.2);
+            color: #FF3B5C;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <!-- Header -->
+        <div class="header">
+            <div class="doc-number">DOC 05</div>
+            <h1>Wearable Integration Guide</h1>
+            <p class="subtitle">API specs, authentication flows, and data normalization for every supported wearable. The bridge between raw device data and App X.</p>
+        </div>
+
+        <!-- Section 1: Architecture Overview -->
+        <section>
+            <h2>Architecture Overview</h2>
+
+            <p class="content-text">App X integrates with five leading wearable platforms through a unified normalization layer. Each device has its own adapter that translates raw proprietary data into a standard <code>NormalizedDataPoint</code> format, enabling seamless data fusion and conflict resolution.</p>
+
+            <!-- Architecture Diagram -->
+            <div class="diagram-container">
+                <div class="device-box">
+                    <div class="device-icon">⌚</div>
+                    <div class="device-name">Whoop</div>
+                    <div class="device-type">BLE + REST</div>
+                </div>
+
+                <div class="device-box">
+                    <div class="device-icon">💍</div>
+                    <div class="device-name">Oura Ring</div>
+                    <div class="device-type">REST API</div>
+                </div>
+
+                <div class="device-box">
+                    <div class="device-icon">⌚</div>
+                    <div class="device-name">Apple Watch</div>
+                    <div class="device-type">HealthKit SDK</div>
+                </div>
+
+                <div class="device-box">
+                    <div class="device-icon">⌚</div>
+                    <div class="device-name">Garmin</div>
+                    <div class="device-type">REST API</div>
+                </div>
+
+                <div class="device-box">
+                    <div class="device-icon">⌚</div>
+                    <div class="device-name">Fitbit</div>
+                    <div class="device-type">REST API</div>
+                </div>
+
+                <div class="arrow-container">→</div>
+
+                <div class="normalizer-box">
+                    <div class="normalizer-title">wearableNormalizer.ts</div>
+                    <div class="normalizer-desc">Unified data normalization & conflict resolution</div>
+                </div>
+
+                <div class="arrow-container">→</div>
+
+                <div class="output-box">
+                    <div class="output-title">Redux Store</div>
+                    <div class="normalizer-desc">Consistent data state</div>
+                </div>
+
+                <div class="arrow-container">→</div>
+
+                <div class="output-box">
+                    <div class="output-title">UI Layer</div>
+                    <div class="normalizer-desc">Charts, insights, alerts</div>
+                </div>
+            </div>
+
+            <h3>Supported Metrics Matrix</h3>
+            <p class="content-text">This matrix shows which metrics each platform provides and their data quality characteristics:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Whoop</th>
+                        <th>Oura</th>
+                        <th>Apple Watch</th>
+                        <th>Garmin</th>
+                        <th>Fitbit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Heart Rate</strong></td>
+                        <td><span class="check">✅</span> Real-time BLE</td>
+                        <td><span class="check">✅</span> 5-min intervals</td>
+                        <td><span class="check">✅</span> Real-time</td>
+                        <td><span class="check">✅</span> Real-time</td>
+                        <td><span class="check">✅</span> 1-min intervals</td>
+                    </tr>
+                    <tr>
+                        <td><strong>HRV</strong></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="cross">❌</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sleep Stages</strong></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="metric-primary">✅ Best-in-class</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Blood Oxygen</strong></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Skin Temperature</strong></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="cross">❌</span></td>
+                        <td><span class="cross">❌</span></td>
+                        <td><span class="check">✅</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Respiratory Rate</strong></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Steps</strong></td>
+                        <td><span class="cross">❌</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>GPS</strong></td>
+                        <td><span class="cross">❌</span></td>
+                        <td><span class="cross">❌</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span></td>
+                        <td><span class="check">✅</span> (phone)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Strain/Activity</strong></td>
+                        <td><span class="check">✅</span> Proprietary</td>
+                        <td><span class="check">✅</span> Activity Score</td>
+                        <td><span class="check">✅</span> Move Ring</td>
+                        <td><span class="check">✅</span> Body Battery</td>
+                        <td><span class="check">✅</span> Active Zone Min</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Recovery</strong></td>
+                        <td><span class="metric-primary">✅ Recovery %</span></td>
+                        <td><span class="check">✅</span> Readiness</td>
+                        <td><span class="metric-secondary">⊘ We calculate</span></td>
+                        <td><span class="metric-secondary">⊘ We calculate</span></td>
+                        <td><span class="metric-secondary">⊘ We calculate</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section 2: Whoop Integration -->
+        <section>
+            <h2>Whoop Integration</h2>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Connection</span>
+                    BLE (Bluetooth Low Energy) + REST API
+                </div>
+                <p>Whoop provides real-time biometric streaming via Bluetooth Low Energy, complemented by detailed REST API access for historical data and physiological analysis. This dual-channel approach enables immediate feedback alongside comprehensive trend analysis.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Authentication</span>
+                    OAuth 2.0 (Authorization Code Flow)
+                </div>
+                <p><strong>Base URLs:</strong></p>
+                <ul>
+                    <li>API: <code>https://api.prod.whoop.com/developer/v1</code></li>
+                    <li>Authorization: <code>https://api.prod.whoop.com/oauth/oauth2/auth</code></li>
+                    <li>Token: <code>https://api.prod.whoop.com/oauth/oauth2/token</code></li>
+                </ul>
+                <p><strong>Required Scopes:</strong></p>
+                <div class="badge primary">read:recovery</div>
+                <div class="badge primary">read:cycles</div>
+                <div class="badge primary">read:sleep</div>
+                <div class="badge primary">read:workout</div>
+                <div class="badge primary">read:body_measurement</div>
+                <div class="badge primary">read:profile</div>
+                <p style="margin-top: 12px;"><strong>Rate Limits:</strong> 100 requests/minute per user</p>
+            </div>
+
+            <h3>OAuth 2.0 Authorization Flow</h3>
+            <div class="oauth-flow">
+                <div class="flow-step">
+                    <div class="flow-title">1. User Initiates Connection</div>
+                    <div class="flow-desc">User taps "Connect Whoop" in App X settings</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">2. Redirect to Whoop Auth</div>
+                    <div class="flow-desc">App opens browser to Whoop OAuth consent screen</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">3. User Grants Permission</div>
+                    <div class="flow-desc">User authorizes requested scopes (recovery, sleep, workouts, etc.)</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">4. Authorization Code Returned</div>
+                    <div class="flow-desc">Whoop redirects to your app with authorization code</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">5. Exchange for Access Token</div>
+                    <div class="flow-desc">App backend exchanges code for access_token (backend-to-backend)</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">6. Store Securely</div>
+                    <div class="flow-desc">Encrypted token storage in secure enclave or backend</div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-title">7. Sync Data</div>
+                    <div class="flow-desc">Use access_token to fetch user data from Whoop API</div>
+                </div>
+            </div>
+
+            <h3>Key Endpoints</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Returns</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>/user/profile/basic</code></td>
+                        <td>GET</td>
+                        <td>Retrieve user profile information</td>
+                        <td>name, email, userId</td>
+                    </tr>
+                    <tr>
+                        <td><code>/activity/sleep/collection</code></td>
+                        <td>GET</td>
+                        <td>Sleep sessions and data</td>
+                        <td>SleepCollection</td>
+                    </tr>
+                    <tr>
+                        <td><code>/activity/recovery/collection</code></td>
+                        <td>GET</td>
+                        <td>Daily recovery scores and metrics</td>
+                        <td>RecoveryCollection</td>
+                    </tr>
+                    <tr>
+                        <td><code>/activity/workout/collection</code></td>
+                        <td>GET</td>
+                        <td>Workout sessions with strain scores</td>
+                        <td>WorkoutCollection</td>
+                    </tr>
+                    <tr>
+                        <td><code>/cycle/collection</code></td>
+                        <td>GET</td>
+                        <td>Physiological cycle data</td>
+                        <td>CycleCollection</td>
+                    </tr>
+                    <tr>
+                        <td><code>/body_measurement/collection</code></td>
+                        <td>GET</td>
+                        <td>Body measurements and composition</td>
+                        <td>BodyMeasCollection</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Real-time Heart Rate via BLE</h3>
+            <p class="content-text">Whoop devices broadcast heart rate data via Bluetooth Low Energy. The app can subscribe to these updates for immediate biofeedback during workouts.</p>
+            <ul>
+                <li>Service UUID: <code>FEF0</code> (Whoop custom service)</li>
+                <li>Characteristic: HR data at ~20 Hz sampling rate</li>
+                <li>Range: ~30 meters in open space</li>
+                <li>Power: Minimal — device broadcasts regardless of app state</li>
+            </ul>
+
+            <h3>Webhooks & Data Refresh</h3>
+            <p class="content-text"><strong>Polling Strategy (Recommended):</strong> Poll Whoop API every 15 minutes for new data. This balances freshness with rate limits.</p>
+            <p class="content-text"><strong>Webhook Support:</strong> Whoop also supports webhooks for real-time push notifications when new data becomes available. Contact Whoop for webhook endpoint configuration.</p>
+
+            <h3>Example Response</h3>
+            <div class="code-block">
+<code><span class="comment">// GET /developer/v1/activity/recovery/collection</span>
+{
+  <span class="string">"records"</span>: [
+    {
+      <span class="string">"id"</span>: <span class="number">12345</span>,
+      <span class="string">"score"</span>: {
+        <span class="string">"strain"</span>: <span class="number">14.2</span>,
+        <span class="string">"average_heart_rate"</span>: <span class="number">82</span>,
+        <span class="string">"max_heart_rate"</span>: <span class="number">175</span>,
+        <span class="string">"kilojoule"</span>: <span class="number">8500</span>,
+        <span class="string">"percent_recorded"</span>: <span class="number">0.97</span>
+      },
+      <span class="string">"created_at"</span>: <span class="string">"2024-02-10T08:30:00Z"</span>
+    }
+  ]
+}</code>
+            </div>
+        </section>
+
+        <!-- Section 3: Oura Ring Integration -->
+        <section>
+            <h2>Oura Ring Integration</h2>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Connection</span>
+                    REST API only (no third-party BLE)
+                </div>
+                <p>Oura provides REST API access exclusively. Data flows from the Oura ring → Oura Cloud → Your App X backend. No direct Bluetooth access available for third-party apps, ensuring data security and ring battery efficiency.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Authentication</span>
+                    OAuth 2.0 (Authorization Code + PKCE)
+                </div>
+                <p><strong>Base URL:</strong> <code>https://api.ouraring.com/v2</code></p>
+                <p><strong>Authorization URL:</strong> <code>https://cloud.ouraring.com/oauth/authorize</code></p>
+                <p><strong>Required Scopes:</strong></p>
+                <div class="badge primary">daily</div>
+                <div class="badge primary">heartrate</div>
+                <div class="badge primary">sleep</div>
+                <div class="badge primary">workout</div>
+                <div class="badge primary">personal</div>
+                <p style="margin-top: 12px;"><strong>Rate Limits:</strong> 5,000 requests/day per user</p>
+                <p><strong>Data Delay:</strong> ~15 minutes after ring sync</p>
+            </div>
+
+            <h3>Key Endpoints</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>/usercollection/daily_readiness</code></td>
+                        <td>GET</td>
+                        <td>Daily readiness scores (recovery index for the day)</td>
+                    </tr>
+                    <tr>
+                        <td><code>/usercollection/daily_sleep</code></td>
+                        <td>GET</td>
+                        <td>High-level sleep summaries per day</td>
+                    </tr>
+                    <tr>
+                        <td><code>/usercollection/sleep</code></td>
+                        <td>GET</td>
+                        <td>Detailed sleep sessions with stage breakdowns</td>
+                    </tr>
+                    <tr>
+                        <td><code>/usercollection/daily_activity</code></td>
+                        <td>GET</td>
+                        <td>Daily activity and calorie data</td>
+                    </tr>
+                    <tr>
+                        <td><code>/usercollection/heartrate</code></td>
+                        <td>GET</td>
+                        <td>Heart rate time series (5-minute intervals)</td>
+                    </tr>
+                    <tr>
+                        <td><code>/usercollection/personal_info</code></td>
+                        <td>GET</td>
+                        <td>User demographic and device information</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Oura Sleep Staging</h3>
+            <div class="info-box">
+                <div class="info-box-title">Best-in-Class Sleep Tracking</div>
+                <div class="info-box-content">Oura's proprietary algorithm detects sleep stages (light, deep, REM) with exceptional accuracy due to the ring's intimate contact with skin and access to skin temperature. When multiple devices report sleep data, prioritize Oura for overall sleep quality assessment.</div>
+            </div>
+
+            <h3>Unique Data: Skin Temperature</h3>
+            <p class="content-text">Oura provides continuous skin temperature measurements that correlate with sleep quality and illness onset. This metric is unique to Oura among wearable integrations and valuable for predictive health modeling.</p>
+
+            <h3>Webhook Support</h3>
+            <p class="content-text">Oura supports webhooks for real-time event notifications (e.g., "new sleep session detected"). Configure webhooks in the Oura developer portal to push notifications to your backend.</p>
+        </section>
+
+        <!-- Section 4: Apple Watch (HealthKit) -->
+        <section>
+            <h2>Apple Watch (HealthKit) Integration</h2>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Connection</span>
+                    Native SDK (HealthKit framework)
+                </div>
+                <p>Apple Watch data is accessed via the native HealthKit framework on iOS. This is fundamentally different from REST APIs—HealthKit provides on-device access to health data stored locally in the Health app. No external API calls are required; data is accessed directly and securely.</p>
+            </div>
+
+            <div class="warning-box">
+                <div class="warning-box-title">Important: On-Device Privacy</div>
+                <div class="warning-box-content">HealthKit data never leaves the user's device via Apple's infrastructure. You access it locally in your app. This is a significant privacy advantage over cloud APIs. Users must explicitly grant permission for each data type your app wishes to access.</div>
+            </div>
+
+            <h3>Required Permissions (Read)</h3>
+            <p class="content-text"><strong>HKQuantityType (Continuous Metrics):</strong></p>
+            <ul>
+                <li><code>HKQuantityTypeIdentifierHeartRate</code> — bpm</li>
+                <li><code>HKQuantityTypeIdentifierHeartRateVariabilitySDNN</code> — ms (HRV)</li>
+                <li><code>HKQuantityTypeIdentifierOxygenSaturation</code> — %</li>
+                <li><code>HKQuantityTypeIdentifierStepCount</code> — steps</li>
+                <li><code>HKQuantityTypeIdentifierActiveEnergyBurned</code> — kcal</li>
+                <li><code>HKQuantityTypeIdentifierBasalEnergyBurned</code> — kcal</li>
+                <li><code>HKQuantityTypeIdentifierDistanceWalkingRunning</code> — meters</li>
+                <li><code>HKQuantityTypeIdentifierRestingHeartRate</code> — bpm</li>
+                <li><code>HKQuantityTypeIdentifierRespiratoryRate</code> — breaths/min</li>
+            </ul>
+            <p class="content-text"><strong>HKCategoryType (Events):</strong></p>
+            <ul>
+                <li><code>HKCategoryTypeIdentifierSleepAnalysis</code> — sleep/awake sessions</li>
+            </ul>
+            <p class="content-text"><strong>HKWorkoutType:</strong></p>
+            <ul>
+                <li><code>HKWorkoutTypeIdentifier</code> — workout sessions with activity type and duration</li>
+            </ul>
+
+            <h3>Implementation with react-native-health</h3>
+            <p class="content-text">Use the <code>react-native-health</code> package to bridge native HealthKit APIs to React Native:</p>
+            <div class="code-block">
+<code><span class="keyword">import</span> AppleHealthKit <span class="keyword">from</span> <span class="string">'rn-apple-healthkit'</span>;
+
+<span class="comment">// Request permissions</span>
+<span class="keyword">const</span> options = {
+  permissions: {
+    read: [
+      AppleHealthKit.Constants.Permissions.HeartRate,
+      AppleHealthKit.Constants.Permissions.HRV,
+      AppleHealthKit.Constants.Permissions.SleepAnalysis,
+    ]
+  }
+};
+
+AppleHealthKit.initHealthKit(options, (<span class="property">err</span>, <span class="property">result</span>) => {
+  <span class="keyword">if</span> (err) <span class="keyword">throw</span> err;
+  <span class="comment">// User granted permissions</span>
+});
+
+<span class="comment">// Query heart rate for today</span>
+<span class="keyword">const</span> options = {
+  startDate: <span class="keyword">new</span> <span class="number">Date</span>(<span class="number">2024</span>, <span class="number">1</span>, <span class="number">10</span>),
+  endDate: <span class="keyword">new</span> <span class="number">Date</span>(),
+  ascending: <span class="keyword">false</span>,
+  limit: <span class="number">100</span>
+};
+
+AppleHealthKit.getHeartRateSamples(options, (<span class="property">err</span>, <span class="property">results</span>) => {
+  <span class="keyword">if</span> (!err) console.log(results);
+});</code>
+            </div>
+
+            <h3>Real-time Heart Rate Streaming</h3>
+            <p class="content-text">Use <code>HKObserverQuery</code> to receive background updates when Apple Watch records new HR data:</p>
+            <div class="code-block">
+<code><span class="comment">// Background HR updates (simplified pseudocode)</span>
+<span class="keyword">const</span> query = <span class="keyword">new</span> HKObserverQuery(
+  HeartRateType,
+  <span class="keyword">null</span>,
+  () => <span class="comment">// Called when new HR data arrives</span>
+);
+
+healthStore.execute(query);</code>
+            </div>
+
+            <h3>Data Types Unique to Apple Watch</h3>
+            <ul>
+                <li><strong>Activity Rings:</strong> Move Ring, Exercise Ring, Stand Ring — not available via standard HealthKit but accessible through specialized APIs</li>
+                <li><strong>ECG Data:</strong> Apple Watch Series 4+ can record ECG; available via <code>HKElectrocardiogram</code></li>
+                <li><strong>Fall Detection:</strong> High-G accelerometer events</li>
+            </ul>
+
+            <h3>Permissions Dialog</h3>
+            <p class="content-text">When your app requests HealthKit access, iOS displays a native dialog showing each data type. Users cannot customize the dialog — it's an all-or-nothing prompt per data type. This ensures transparency and security.</p>
+
+            <h3>Data Sync Characteristics</h3>
+            <ul>
+                <li><strong>Speed:</strong> Immediate — data is on-device</li>
+                <li><strong>Reliability:</strong> Very high — no network dependency</li>
+                <li><strong>Privacy:</strong> Exceptional — data never leaves the device via HealthKit calls</li>
+                <li><strong>Frequency:</strong> Variable — depends on data type and Apple Watch activity</li>
+            </ul>
+        </section>
+
+        <!-- Section 5: Garmin Integration -->
+        <section>
+            <h2>Garmin Integration</h2>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Connection</span>
+                    Health API (REST) + Connect IQ (native apps)
+                </div>
+                <p>Garmin offers two integration paths: the Health API for server-to-server data access, and Connect IQ for custom watch apps. Most app integrations use the Health API with Push webhooks for real-time updates.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Authentication</span>
+                    OAuth 2.0 for Health API
+                </div>
+                <p><strong>Garmin Health API Base URL:</strong> <code>https://apis.garmin.com</code></p>
+                <p><strong>Developer Portal:</strong> <code>developer.garmin.com</code></p>
+                <p><strong>Rate Limits:</strong> 3,600 requests/hour</p>
+            </div>
+
+            <h3>Integration Paths</h3>
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">Push API (Preferred)</div>
+                    <p>Garmin pushes data to your webhook endpoint when new data becomes available. Real-time, minimal latency, respects rate limits automatically.</p>
+                    <div class="badge secondary">Recommended</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Pull API</div>
+                    <p>You request data on-demand. Useful for backfills or user-initiated syncs. Subject to rate limits.</p>
+                </div>
+            </div>
+
+            <h3>Available Data Summaries</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Summary Type</th>
+                        <th>Frequency</th>
+                        <th>Data Included</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Daily</strong></td>
+                        <td>Once per day (midnight sync)</td>
+                        <td>Steps, HR (avg/min/max), stress, Body Battery, sleep duration</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Activity</strong></td>
+                        <td>Per activity (immediately after)</td>
+                        <td>GPS track, HR data, pace, elevation, splits, calories</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sleep</strong></td>
+                        <td>Once per night (morning sync)</td>
+                        <td>Sleep stages (light/deep/REM), respiration rate, SpO2</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Stress</strong></td>
+                        <td>Throughout day (sample-based)</td>
+                        <td>Stress level 0-100, updates ~2 times/hour when device is worn</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Body Battery</strong></td>
+                        <td>Throughout day (sample-based)</td>
+                        <td>Energy level 0-100, correlated with HR, stress, sleep recovery</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Body Battery: Garmin's Recovery Metric</h3>
+            <div class="info-box">
+                <div class="info-box-title">Proprietary Energy Algorithm</div>
+                <div class="info-box-content">Body Battery is Garmin's metric for overall energy and readiness. It factors in HR, stress, sleep quality, and other biometrics. Similar to Whoop's Recovery % and Oura's Readiness, but with a different algorithmic approach. Useful for comparative insights across platforms.</div>
+            </div>
+
+            <h3>GPS Data Quality</h3>
+            <p class="content-text">Garmin devices provide the most detailed GPS data of any integrated platform: 1-second intervals with altitude, pace, and cadence. This is ideal for cyclists, runners, and outdoor athletes. Garmin's multi-band GNSS (GPS, GLONASS, Galileo) provides accuracy even in dense urban areas.</p>
+
+            <h3>Connect IQ Platform</h3>
+            <p class="content-text">Beyond the Health API, you can create custom watch faces and data fields for Garmin watches using the Connect IQ SDK. This enables App X to have a native presence on the watch face, displaying key metrics directly on the watch.</p>
+        </section>
+
+        <!-- Section 6: Fitbit Integration -->
+        <section>
+            <h2>Fitbit Integration</h2>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Connection</span>
+                    Web API (REST) + Health Connect (Android)
+                </div>
+                <p>Fitbit provides REST API access to historical and intraday data. Google is transitioning Fitbit to Health Connect on Android, which provides native on-device access similar to Apple's HealthKit. Support both integration paths for platform flexibility.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-label">Authentication</span>
+                    OAuth 2.0 (Authorization Code + PKCE)
+                </div>
+                <p><strong>Base URL:</strong> <code>https://api.fitbit.com/1.2</code></p>
+                <p><strong>Authorization URL:</strong> <code>https://www.fitbit.com/oauth2/authorize</code></p>
+                <p><strong>Required Scopes:</strong></p>
+                <div class="badge primary">activity</div>
+                <div class="badge primary">heartrate</div>
+                <div class="badge primary">sleep</div>
+                <div class="badge primary">nutrition</div>
+                <div class="badge primary">profile</div>
+                <div class="badge primary">oxygen_saturation</div>
+                <div class="badge primary">respiratory_rate</div>
+                <div class="badge primary">temperature</div>
+                <p style="margin-top: 12px;"><strong>Rate Limits:</strong> 150 requests/hour per user</p>
+            </div>
+
+            <h3>Key Endpoints</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>/user/-/activities/date/{date}.json</code></td>
+                        <td>GET</td>
+                        <td>Daily activity summary (steps, calories, active minutes)</td>
+                    </tr>
+                    <tr>
+                        <td><code>/user/-/sleep/date/{date}.json</code></td>
+                        <td>GET</td>
+                        <td>Sleep sessions with stage data and efficiency metrics</td>
+                    </tr>
+                    <tr>
+                        <td><code>/user/-/activities/heart/date/{date}/1d/1min.json</code></td>
+                        <td>GET</td>
+                        <td>Intraday heart rate at 1-minute resolution</td>
+                    </tr>
+                    <tr>
+                        <td><code>/user/-/spo2/date/{date}.json</code></td>
+                        <td>GET</td>
+                        <td>Blood oxygen saturation readings</td>
+                    </tr>
+                    <tr>
+                        <td><code>/user/-/temp/skin/date/{date}.json</code></td>
+                        <td>GET</td>
+                        <td>Skin temperature variations</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Active Zone Minutes</h3>
+            <p class="content-text">Fitbit's proprietary cardio metric quantifies time spent in elevated heart rate zones (relative to user's max HR). Similar to Apple's Move Ring and Garmin's Body Battery, but calculated differently. Each platform's version provides slightly different insights into intensity.</p>
+
+            <h3>Google Acquisition & Health Connect</h3>
+            <div class="warning-box">
+                <div class="warning-box-title">Health Connect Transition</div>
+                <div class="warning-box-content">Google is transitioning Fitbit to Health Connect on Android. For new integrations, consider using Health Connect directly for Android devices. This provides on-device, privacy-preserving access similar to Apple HealthKit. The Fitbit REST API will remain available for backward compatibility, but Health Connect is the preferred path going forward.</div>
+            </div>
+
+            <h3>Subscription API for Real-time Updates</h3>
+            <p class="content-text">Fitbit's Subscription API allows your app to receive push notifications when new data becomes available. This enables real-time updates without polling, similar to Garmin's Push API.</p>
+
+            <h3>Note on Largest Install Base</h3>
+            <p class="content-text">Fitbit has the largest user base of any wearable platform. However, the technical depth and data quality varies more widely (entry-level vs. premium models). Ensure your App X gracefully handles data gaps and lower-resolution metrics from basic Fitbit models.</p>
+        </section>
+
+        <!-- Section 7: Normalization Layer -->
+        <section>
+            <h2>The Normalization Layer</h2>
+
+            <p class="content-text">The core strength of App X's wearable integration is the normalization layer. Each device speaks a different language; the normalizer acts as a translator, converting raw data from five platforms into a single, consistent format. It also handles conflicts intelligently, ensuring the most accurate data is always displayed.</p>
+
+            <h3>Architecture & File Structure</h3>
+            <div class="code-block">
+<code><span class="comment">// File: src/services/wearable/wearableNormalizer.ts</span>
+
+<span class="keyword">interface</span> WearableAdapter {
+  <span class="property">source</span>: WearableSource;
+  <span class="property">connect</span>(): <span class="number">Promise</span>&lt;<span class="keyword">void</span>&gt;;
+  <span class="property">disconnect</span>(): <span class="number">Promise</span>&lt;<span class="keyword">void</span>&gt;;
+  <span class="property">sync</span>(): <span class="number">Promise</span>&lt;NormalizedDataPoint[]&gt;;
+  <span class="property">getRealtimeHR</span>?(): <span class="number">Observable</span>&lt;<span class="keyword">number</span>&gt;;
+  <span class="property">getSleepData</span>(<span class="property">date</span>: <span class="keyword">string</span>): <span class="number">Promise</span>&lt;SleepSession&gt;;
+  <span class="property">getRecoveryScore</span>(<span class="property">date</span>: <span class="keyword">string</span>): <span class="number">Promise</span>&lt;RecoveryScore&gt;;
+  <span class="property">getActivityData</span>(<span class="property">date</span>: <span class="keyword">string</span>): <span class="number">Promise</span>&lt;NormalizedDataPoint[]&gt;;
+}
+
+<span class="comment">// Each device implements this interface</span>
+<span class="keyword">class</span> WhoopAdapter <span class="keyword">implements</span> WearableAdapter { ... }
+<span class="keyword">class</span> OuraAdapter <span class="keyword">implements</span> WearableAdapter { ... }
+<span class="keyword">class</span> HealthKitAdapter <span class="keyword">implements</span> WearableAdapter { ... }
+<span class="keyword">class</span> GarminAdapter <span class="keyword">implements</span> WearableAdapter { ... }
+<span class="keyword">class</span> FitbitAdapter <span class="keyword">implements</span> WearableAdapter { ... }
+
+<span class="comment">// The orchestrator</span>
+<span class="keyword">class</span> WearableNormalizer {
+  <span class="keyword">private</span> <span class="property">adapters</span>: <span class="number">Map</span>&lt;WearableSource, WearableAdapter&gt;;
+
+  <span class="keyword">async</span> <span class="property">syncAll</span>(): <span class="number">Promise</span>&lt;NormalizedDataPoint[]&gt; {
+    <span class="comment">// 1. Sync all connected devices in parallel</span>
+    <span class="comment">// 2. Normalize each device's data</span>
+    <span class="comment">// 3. Deduplicate by metric type and timestamp</span>
+    <span class="comment">// 4. Resolve conflicts using priority table</span>
+    <span class="comment">// 5. Return merged dataset</span>
+  }
+
+  <span class="keyword">async</span> <span class="property">getCompositeRecovery</span>(): <span class="number">Promise</span>&lt;RecoveryScore&gt; {
+    <span class="comment">// Merge recovery data from all sources with confidence weighting</span>
+    <span class="comment">// Whoop's proprietary recovery + Oura's readiness + App X calculations</span>
+  }
+
+  <span class="keyword">private</span> <span class="property">resolveConflicts</span>(<span class="property">points</span>: NormalizedDataPoint[]): NormalizedDataPoint[] {
+    <span class="comment">// When multiple devices report the same metric, use priority + confidence</span>
+  }
+}</code>
+            </div>
+
+            <h3>Conflict Resolution Priority Table</h3>
+            <p class="content-text">When multiple devices report the same metric, the normalizer uses this priority order to select the most reliable source:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Priority Order</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Heart Rate (real-time)</strong></td>
+                        <td>Whoop > Apple Watch > Garmin > Fitbit > Oura</td>
+                        <td>BLE streaming quality & sampling rate</td>
+                    </tr>
+                    <tr>
+                        <td><strong>HRV</strong></td>
+                        <td>Oura > Whoop > Apple Watch > Garmin</td>
+                        <td>Oura's overnight HRV is gold standard for recovery prediction</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sleep Stages</strong></td>
+                        <td>Oura > Whoop > Fitbit > Apple Watch > Garmin</td>
+                        <td>Oura's sleep tracking algorithm is most accurate</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Recovery Score</strong></td>
+                        <td>Whoop > Oura > App X calculation</td>
+                        <td>Proprietary algorithms with extensive R&D investment</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Steps</strong></td>
+                        <td>Apple Watch > Garmin > Fitbit > Oura</td>
+                        <td>Wrist accelerometer placement & algorithm accuracy</td>
+                    </tr>
+                    <tr>
+                        <td><strong>GPS</strong></td>
+                        <td>Garmin > Apple Watch > Fitbit</td>
+                        <td>Garmin's multi-band GNSS provides best accuracy</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Skin Temperature</strong></td>
+                        <td>Oura > Fitbit > Whoop</td>
+                        <td>Ring placement provides most stable temperature readings</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Blood Oxygen</strong></td>
+                        <td>Apple Watch > Garmin > Oura > Whoop > Fitbit</td>
+                        <td>Sensor quality and optical lens design</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Deduplication Strategy</h3>
+            <ul>
+                <li><strong>Time Window:</strong> When two devices report the same metric within 5 minutes, keep the higher-priority source and discard the lower-priority one.</li>
+                <li><strong>Sleep Data:</strong> Never merge sleep stages from multiple devices in a single night. Select one authoritative source (Oura) and ignore others for stage accuracy.</li>
+                <li><strong>Real-time HR During Workouts:</strong> Prioritize the device with BLE streaming (Whoop, Apple Watch) over API-based sources.</li>
+                <li><strong>Daily Summaries:</strong> Prefer the device worn most consistently based on historical wear-time data. A fully-worn Apple Watch is more reliable than a Fitbit worn 6 hours/day.</li>
+            </ul>
+
+            <h3>Confidence Scoring</h3>
+            <p class="content-text">Beyond priority, assign confidence scores to each data point based on:</p>
+            <ul>
+                <li><strong>Wear Time:</strong> If device shows &lt;50% wear time, reduce confidence by 30%</li>
+                <li><strong>Data Freshness:</strong> Data older than 24 hours = 80% confidence; older than 7 days = 50% confidence</li>
+                <li><strong>Sync Completeness:</strong> Incomplete syncs reduce confidence by 20%</li>
+                <li><strong>Device Type:</strong> Premium device (Apple Watch, Oura) = 100% baseline; entry-level device (basic Fitbit) = 70% baseline</li>
+            </ul>
+
+            <h3>NormalizedDataPoint Format</h3>
+            <div class="code-block">
+<code><span class="keyword">interface</span> NormalizedDataPoint {
+  <span class="property">id</span>: <span class="keyword">string</span>; <span class="comment">// UUID</span>
+  <span class="property">metric</span>: MetricType; <span class="comment">// HeartRate, HRV, SleepStage, etc.</span>
+  <span class="property">value</span>: <span class="keyword">number</span>;
+  <span class="property">unit</span>: <span class="keyword">string</span>; <span class="comment">// bpm, ms, %, stages, etc.</span>
+  <span class="property">source</span>: WearableSource; <span class="comment">// whoop, oura, apple, garmin, fitbit</span>
+  <span class="property">timestamp</span>: ISO8601; <span class="comment">// Standardized to UTC</span>
+  <span class="property">confidence</span>: <span class="keyword">number</span>; <span class="comment">// 0-100%</span>
+  <span class="property">context</span>: {
+    <span class="property">isRealtime</span>: <span class="keyword">boolean</span>;
+    <span class="property">wearTime</span>: <span class="keyword">number</span>; <span class="comment">// % of expected wear time</span>
+    <span class="property">dataGaps</span>: TimeRange[]; <span class="comment">// Known gaps in data</span>
+  };
+}</code>
+            </div>
+        </section>
+
+        <!-- Section 8: Error Handling -->
+        <section>
+            <h2>Error Handling & Edge Cases</h2>
+
+            <div class="card">
+                <div class="card-title">Device Disconnected Mid-Sync</div>
+                <p>If a device disconnects during data sync, mark the sync as partial. Store the last successful sync timestamp and resume from that point on next attempt. Alert the user of missing data.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Token Expired / Refresh Flow</div>
+                <p>All OAuth providers require token refresh. Implement automatic refresh when access_token expires. Store refresh_token securely (encrypted, not in localStorage). If refresh fails, prompt user to re-authenticate.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Rate Limit Exceeded</div>
+                <p>When a 429 (Too Many Requests) response is received, implement exponential backoff. Start with 2-second delay, double on each retry, cap at 5 minutes. Log the incident and alert users if sync delays exceed 1 hour.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">No Data Available</div>
+                <p>Devices not worn or recently added may have no historical data. Display "No data yet" gracefully. Don't show zeroed metrics or interpolated data. Provide onboarding guidance for device setup.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Conflicting Data from Multiple Devices</div>
+                <p>When conflicts arise beyond the priority table, use the timestamp and confidence scores to make a decision. In ambiguous cases, display a note indicating data comes from [Device] and compare with [Other Device].</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">First-Time Connection Flow</div>
+                <p><strong>1.</strong> Detect missing permissions → <strong>2.</strong> Show explanation UI → <strong>3.</strong> Redirect to OAuth/Settings → <strong>4.</strong> Receive callback → <strong>5.</strong> Store tokens → <strong>6.</strong> Trigger initial sync → <strong>7.</strong> Display results</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Offline Mode</div>
+                <p>If the device is offline, queue pending syncs locally. When connectivity returns, process the queue in FIFO order. Deduplicate if a metric was already synced while offline.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Data Gaps</div>
+                <p><strong>Short gaps (&lt;30 min):</strong> Interpolate linearly if appropriate (e.g., HR trends). <strong>Long gaps (30+ min):</strong> Flag with a visual indicator and don't interpolate. Show confidence is reduced for that period.</p>
+            </div>
+        </section>
+
+        <!-- Section 9: Implementation Priorities -->
+        <section>
+            <h2>Implementation Priorities (Phased Rollout)</h2>
+
+            <div class="phase-timeline">
+                <div class="phase">
+                    <div class="phase-number">1</div>
+                    <div class="phase-content">
+                        <div class="phase-title">Apple Watch (HealthKit)</div>
+                        <div class="phase-desc">Largest user base of technically sophisticated users. On-device access = fastest, most private, no API calls needed. Start here for iOS MVP.</div>
+                    </div>
+                </div>
+
+                <div class="phase phase-2">
+                    <div class="phase-number">2</div>
+                    <div class="phase-content">
+                        <div class="phase-title">Whoop</div>
+                        <div class="phase-desc">Core target audience. Best strain/recovery metrics and BLE real-time data. Highest engagement potential. Complete normalizer architecture with Whoop data.</div>
+                    </div>
+                </div>
+
+                <div class="phase phase-3">
+                    <div class="phase-number">3</div>
+                    <div class="phase-content">
+                        <div class="phase-title">Oura Ring</div>
+                        <div class="phase-desc">Best sleep data and skin temperature insights. Growing user base. Test conflict resolution with Whoop/Apple Watch data. Validate deduplication logic.</div>
+                    </div>
+                </div>
+
+                <div class="phase phase-4">
+                    <div class="phase-number">4</div>
+                    <div class="phase-content">
+                        <div class="phase-title">Garmin</div>
+                        <div class="phase-desc">Best GPS and endurance metrics. Large user base. Implement Push API webhooks. Add multi-device conflict resolution for workout data.</div>
+                    </div>
+                </div>
+
+                <div class="phase phase-5">
+                    <div class="phase-number">5</div>
+                    <div class="phase-content">
+                        <div class="phase-title">Fitbit</div>
+                        <div class="phase-desc">Largest install base but least technical depth. Largest user base variation (entry-level to premium). Implement Health Connect path for Android. Handle graceful degradation for low-resolution devices.</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Why This Order?</h3>
+            <ul>
+                <li><strong>Phase 1:</strong> Apple Watch first because it's on-device, no APIs, fast iteration, and your target demographic (health-conscious iOS users) heavily overlaps with Apple Watch adoption.</li>
+                <li><strong>Phase 2:</strong> Whoop next validates your core feature (recovery/strain scoring) before adding sleep data complexity.</li>
+                <li><strong>Phase 3:</strong> Oura's sleep data forces you to build robust conflict resolution. Sleep is the highest-priority metric.</li>
+                <li><strong>Phase 4-5:</strong> Garmin and Fitbit add coverage and breadth. By then, your normalizer is battle-tested.</li>
+            </ul>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            App X — Wearable Integration Guide v1.0 — Doc 05 of 05
+        </footer>
+    </main>
+</body>
+</html>

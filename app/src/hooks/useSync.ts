@@ -1,0 +1,308 @@
+import { useEffect, useRef } from 'react'
+import { useAuth } from '../contexts/AuthContext'
+import { useAppSelector, useAppDispatch } from '../store'
+import { isSupabaseAvailable } from '../services/supabase'
+import {
+  loadUserData,
+  saveWorkout,
+  saveNutrition,
+  saveProfile,
+  saveMission,
+  saveCheckIn,
+  savePerfectDay,
+  saveTemplate,
+  saveRecovery,
+  saveSleep,
+  loadCommunityData,
+} from '../services/sync'
+import { hydrateWorkout } from '../store/slices/workoutSlice'
+import { hydrateRecovery } from '../store/slices/recoverySlice'
+import { hydrateNutrition } from '../store/slices/nutritionSlice'
+import { hydrateMission } from '../store/slices/missionSlice'
+import { hydrateUI, setHydrated } from '../store/slices/uiSlice'
+import { hydrateWearable } from '../store/slices/wearableSlice'
+import { hydrateCommunity } from '../store/slices/communitySlice'
+import type { Group, GroupMember, Challenge, ChallengeParticipant, ActivityItem, ChatMessage } from '../store/slices/communitySlice'
+
+/* ═══════════════════════════════════════════════════════
+   useSync — Hydrate Redux on login, persist on changes.
+   
+   - On login: loads all user data from Supabase and
+     dispatches hydrate actions to each slice.
+   - On state changes: saves the changed data back to
+     Supabase with a 1s debounce.
+   - No-ops if Supabase is not configured.
+   - Uses JSON snapshot comparison to avoid redundant saves.
+   ═══════════════════════════════════════════════════════ */
+
+/** Compare JSON snapshots to skip saves when data hasn't actually changed */
+function useStableJSON<T>(value: T): string {
+  try { return JSON.stringify(value) } catch { return '' }
+}
+
+export function useSync() {
+  const { user } = useAuth()
+  const dispatch = useAppDispatch()
+  const hydratedRef = useRef(false)
+
+  // Selectors for watching changes
+  const lastCompletedWorkout = useAppSelector(s => s.workout.lastCompletedWorkout)
+  const nutritionToday = useAppSelector(s => s.nutrition.today)
+  const userProfile = useAppSelector(s => s.ui.userProfile)
+  const userSettings = useAppSelector(s => s.ui.userSettings)
+  const activeMission = useAppSelector(s => s.mission.active)
+  const morningCheckIn = useAppSelector(s => s.ui.morningCheckIn)
+  const perfectDay = useAppSelector(s => s.recovery.perfectDay)
+  const templates = useAppSelector(s => s.workout.templates)
+  const recovery = useAppSelector(s => s.recovery.recovery)
+  const lastSleep = useAppSelector(s => s.recovery.lastSleep)
+
+  // Stable JSON keys — effects only fire when actual data changes
+  const nutritionKey = useStableJSON(nutritionToday)
+  const profileKey = useStableJSON(userProfile) + useStableJSON(userSettings)
+  const missionKey = useStableJSON(activeMission)
+  const checkInKey = useStableJSON(morningCheckIn)
+  const perfectDayKey = useStableJSON(perfectDay)
+  const templatesKey = useStableJSON(templates)
+  const recoveryKey = useStableJSON(recovery)
+  const sleepKey = useStableJSON(lastSleep)
+
+  /* ── Hydrate on login ── */
+  useEffect(() => {
+    if (!user || hydratedRef.current) return
+    hydratedRef.current = true
+
+    if (!isSupabaseAvailable()) {
+      dispatch(setHydrated())
+      return
+    }
+
+    loadUserData(user.id).then(data => {
+      if (!data) return
+
+      // Workout
+      if (data.templates || data.recentWorkouts) {
+        dispatch(hydrateWorkout({
+          templates: data.templates,
+          recentWorkouts: data.recentWorkouts,
+        }))
+      }
+
+      // Recovery
+      if (data.recovery || data.sleep || data.perfectDay) {
+        dispatch(hydrateRecovery({
+          recovery: data.recovery,
+          lastSleep: data.sleep,
+          perfectDay: data.perfectDay,
+        }))
+      }
+
+      // Nutrition
+      if (data.nutrition) {
+        dispatch(hydrateNutrition({ today: data.nutrition }))
+      }
+
+      // Mission
+      if (data.mission !== undefined) {
+        dispatch(hydrateMission({ active: data.mission }))
+      }
+
+      // UI (profile + settings + check-in)
+      if (data.profile || data.checkIn) {
+        dispatch(hydrateUI({
+          userProfile: data.profile?.userProfile,
+          userSettings: data.profile?.userSettings,
+          morningCheckIn: data.checkIn,
+        }))
+      }
+
+      // Wearable
+      if (data.devices) {
+        dispatch(hydrateWearable({ devices: data.devices }))
+      }
+
+      dispatch(setHydrated())
+    })
+
+    // Community data (loaded separately)
+    loadCommunityData(user.id).then(cd => {
+      if (!cd) return
+      const groups: Group[] = cd.groups.map(g => ({
+        id: g.id,
+        name: g.name,
+        iconEmoji: g.icon_emoji,
+        inviteCode: g.invite_code,
+        createdAt: g.created_at,
+        members: g.members.map((m): GroupMember => ({
+          id: m.user_id,
+          displayName: m.display_name,
+          wearableDevice: m.wearable_device,
+          isYou: m.user_id === user.id,
+          isActive: true,
+          dayScore: 0, bodyScore: 0, convRate: 0, protein: 0, streak: 0, sevenDayAvg: 0,
+          sleep: { score: 0, duration: '—', cycles: 0 },
+          hrv: { value: 0, avg: 0, trend: '—' },
+          rhr: { value: 0, avg: 0, trend: '—' },
+          strain: { value: 0, target: 15 },
+          vo2max: { value: 0, label: '—', percentile: '—' },
+          calories: { total: 0, active: 0, bmr: 0 },
+          lastWorkout: null,
+          nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0, mealsLogged: 0, dayScore: 0 },
+        })),
+      }))
+      const challenges: Challenge[] = cd.challenges.map(c => {
+        const g = cd.groups.find(gr => gr.id === c.group_id)
+        return {
+          id: c.id,
+          groupId: c.group_id,
+          groupName: g?.name ?? '',
+          name: c.name,
+          description: c.description,
+          iconEmoji: c.icon_emoji,
+          metric: c.metric,
+          aggregation: c.aggregation,
+          startDate: c.start_date,
+          endDate: c.end_date,
+          participants: c.participants.map((p): ChallengeParticipant => {
+            const member = g?.members.find(m => m.user_id === p.user_id)
+            return {
+              userId: p.user_id,
+              displayName: member?.display_name ?? 'Unknown',
+              wearableDevice: member?.wearable_device ?? '',
+              currentValue: Number(p.current_value),
+              dailyAverage: Number(p.daily_average),
+            }
+          }),
+        }
+      })
+      const activityFeed: ActivityItem[] = cd.activityFeed.map(a => {
+        const g = cd.groups.find(gr => gr.id === a.group_id)
+        const member = g?.members.find(m => m.user_id === a.user_id)
+        return {
+          id: a.id,
+          groupId: a.group_id,
+          userId: a.user_id,
+          userName: member?.display_name ?? 'Unknown',
+          wearableDevice: member?.wearable_device ?? '',
+          actionType: a.action_type,
+          actionText: a.action_text,
+          createdAt: a.created_at,
+        }
+      })
+      const messages: ChatMessage[] = cd.messages.map(m => {
+        const g = cd.groups.find(gr => gr.id === m.group_id)
+        const member = g?.members.find(mb => mb.user_id === m.user_id)
+        return {
+          id: m.id,
+          groupId: m.group_id,
+          userId: m.user_id,
+          userName: member?.display_name ?? '',
+          text: m.text,
+          type: m.type as 'message' | 'system',
+          createdAt: m.created_at,
+        }
+      })
+      dispatch(hydrateCommunity({ groups, challenges, activityFeed, messages }))
+    })
+  }, [user, dispatch])
+
+  /* ── Persist: completed workout ── */
+  const saveTimerWorkout = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !lastCompletedWorkout) return
+    clearTimeout(saveTimerWorkout.current)
+    saveTimerWorkout.current = setTimeout(() => {
+      saveWorkout(user.id, lastCompletedWorkout)
+    }, 1000)
+  }, [user, lastCompletedWorkout])
+
+  /* ── Persist: nutrition (keyed on JSON snapshot) ── */
+  const saveTimerNutrition = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
+    clearTimeout(saveTimerNutrition.current)
+    saveTimerNutrition.current = setTimeout(() => {
+      saveNutrition(user.id, nutritionToday)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, nutritionKey])
+
+  /* ── Persist: profile + settings ── */
+  const saveTimerProfile = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
+    clearTimeout(saveTimerProfile.current)
+    saveTimerProfile.current = setTimeout(() => {
+      saveProfile(user.id, userProfile, userSettings)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, profileKey])
+
+  /* ── Persist: mission ── */
+  const saveTimerMission = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current || !activeMission) return
+    clearTimeout(saveTimerMission.current)
+    saveTimerMission.current = setTimeout(() => {
+      saveMission(user.id, activeMission)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, missionKey])
+
+  /* ── Persist: morning check-in ── */
+  const saveTimerCheckIn = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
+    clearTimeout(saveTimerCheckIn.current)
+    saveTimerCheckIn.current = setTimeout(() => {
+      saveCheckIn(user.id, morningCheckIn)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, checkInKey])
+
+  /* ── Persist: perfect day ── */
+  const saveTimerPD = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
+    clearTimeout(saveTimerPD.current)
+    saveTimerPD.current = setTimeout(() => {
+      savePerfectDay(user.id, perfectDay)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, perfectDayKey])
+
+  /* ── Persist: workout templates ── */
+  const saveTimerTemplates = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current || templates.length === 0) return
+    clearTimeout(saveTimerTemplates.current)
+    saveTimerTemplates.current = setTimeout(() => {
+      for (const tpl of templates) {
+        saveTemplate(user.id, tpl)
+      }
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, templatesKey])
+
+  /* ── Persist: recovery scores ── */
+  const saveTimerRecovery = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current || !recovery.date) return
+    clearTimeout(saveTimerRecovery.current)
+    saveTimerRecovery.current = setTimeout(() => {
+      saveRecovery(user.id, recovery)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, recoveryKey])
+
+  /* ── Persist: sleep sessions ── */
+  const saveTimerSleep = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current || !lastSleep.id) return
+    clearTimeout(saveTimerSleep.current)
+    saveTimerSleep.current = setTimeout(() => {
+      saveSleep(user.id, lastSleep)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, sleepKey])
+}

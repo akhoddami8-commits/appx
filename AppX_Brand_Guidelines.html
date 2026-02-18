@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App X Brand Guidelines</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0A0A0F;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Noise texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='2' /%3E%3C/filter%3E%3Crect width='400' height='400' fill='%23000000' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        main {
+            position: relative;
+            z-index: 2;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        section {
+            margin-bottom: 80px;
+        }
+
+        h1 {
+            font-size: 56px;
+            font-weight: 800;
+            margin-bottom: 60px;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #00D2B4 0%, #FFFFFF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: #00D2B4;
+            letter-spacing: -0.5px;
+        }
+
+        h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        p {
+            font-size: 13px;
+            color: #999999;
+            margin-bottom: 12px;
+            line-height: 1.8;
+        }
+
+        strong {
+            color: #FFFFFF;
+            font-weight: 700;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #111118;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #00D2B4;
+            font-size: 12px;
+        }
+
+        /* Card styling */
+        .card {
+            background-color: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00D2B4, transparent);
+            opacity: 0.3;
+        }
+
+        /* Color swatches */
+        .swatch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .swatch {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #1A1A25;
+        }
+
+        .swatch-color {
+            width: 100%;
+            height: 100px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #FFFFFF;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .swatch-info {
+            background-color: #111118;
+            padding: 12px;
+            border-top: 1px solid #1A1A25;
+        }
+
+        .swatch-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #00D2B4;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .swatch-hex {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: #555555;
+        }
+
+        /* Typography samples */
+        .typography-sample {
+            margin-bottom: 40px;
+        }
+
+        .sample-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #555555;
+            margin-bottom: 12px;
+        }
+
+        .display-number {
+            font-size: 52px;
+            font-weight: 800;
+            letter-spacing: -2px;
+            color: #FFFFFF;
+            margin-bottom: 8px;
+        }
+
+        .display-unit {
+            font-size: 16px;
+            color: #999999;
+            margin-left: 8px;
+        }
+
+        .heading-sample {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 8px;
+        }
+
+        .body-text {
+            font-size: 13px;
+            color: #999999;
+            line-height: 1.8;
+        }
+
+        .mono-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #444444;
+        }
+
+        .mono-data {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #FFFFFF;
+        }
+
+        /* Component examples */
+        .components-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .component-example {
+            background-color: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .component-example::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00D2B4, transparent);
+            opacity: 0.3;
+        }
+
+        .component-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #444444;
+            margin-bottom: 16px;
+        }
+
+        /* Ring visualization */
+        .ring-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .ring {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ring-stroke {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            stroke-linecap: round;
+        }
+
+        .ring-teal {
+            border: 6px solid #00D2B4;
+            box-shadow: 0 0 30px rgba(0, 210, 180, 0.4), inset 0 0 30px rgba(0, 210, 180, 0.1);
+        }
+
+        .ring-amber {
+            border: 6px solid #FFB800;
+            box-shadow: 0 0 30px rgba(255, 184, 0, 0.4), inset 0 0 30px rgba(255, 184, 0, 0.1);
+        }
+
+        .ring-red {
+            border: 6px solid #FF3B5C;
+            box-shadow: 0 0 30px rgba(255, 59, 92, 0.4), inset 0 0 30px rgba(255, 59, 92, 0.1);
+        }
+
+        .ring-purple {
+            border: 6px solid #8B5CF6;
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.4), inset 0 0 30px rgba(139, 92, 246, 0.1);
+        }
+
+        .ring-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        /* Buttons */
+        .button-example {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border: 1.5px solid;
+            border-radius: 8px;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 10px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .button-primary {
+            border-color: #00D2B4;
+            color: #00D2B4;
+        }
+
+        .button-primary:hover {
+            box-shadow: 0 0 20px rgba(0, 210, 180, 0.3);
+            background: rgba(0, 210, 180, 0.05);
+        }
+
+        .button-warning {
+            border-color: #FFB800;
+            color: #FFB800;
+        }
+
+        .button-warning:hover {
+            box-shadow: 0 0 20px rgba(255, 184, 0, 0.3);
+            background: rgba(255, 184, 0, 0.05);
+        }
+
+        .button-danger {
+            border-color: #FF3B5C;
+            color: #FF3B5C;
+        }
+
+        .button-danger:hover {
+            box-shadow: 0 0 20px rgba(255, 59, 92, 0.3);
+            background: rgba(255, 59, 92, 0.05);
+        }
+
+        /* Stat pills */
+        .stat-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .stat-pill {
+            background-color: #0A0A12;
+            border: 1px solid #1A1A25;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: #FFFFFF;
+            white-space: nowrap;
+        }
+
+        .stat-pill-label {
+            color: #555555;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* AI Insight Card */
+        .ai-insight-card {
+            background: linear-gradient(135deg, #111118 0%, #13131F 100%);
+            border: 1px solid #1E1E30;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .ai-insight-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00D2B4, transparent);
+            opacity: 0.4;
+        }
+
+        .ai-tag {
+            display: inline-block;
+            background-color: #0A0A12;
+            border: 1px solid #1E1E30;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #00D2B4;
+            margin-bottom: 12px;
+        }
+
+        .ai-message {
+            font-size: 12px;
+            color: #CCCCCC;
+            line-height: 1.8;
+        }
+
+        .ai-message strong {
+            color: #00D2B4;
+            font-weight: 700;
+        }
+
+        /* Tone of Voice examples */
+        .tone-examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .tone-card {
+            background-color: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tone-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00D2B4, transparent);
+            opacity: 0.3;
+        }
+
+        .tone-context {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #555555;
+            margin-bottom: 12px;
+        }
+
+        .tone-text {
+            font-size: 12px;
+            color: #CCCCCC;
+            line-height: 1.8;
+            font-style: italic;
+        }
+
+        /* Degen Mode section */
+        .degen-section {
+            background-color: #12080F;
+            border: 1px solid #2A1025;
+            border-radius: 14px;
+            padding: 30px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .degen-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #FF3B5C, transparent);
+            opacity: 0.3;
+        }
+
+        .degen-section h2 {
+            color: #FF3B5C;
+        }
+
+        .degen-example {
+            background-color: #0A0505;
+            border: 1px solid #2A1025;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .degen-example::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background-color: #FF3B5C;
+        }
+
+        .degen-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #FF3B5C;
+            margin-bottom: 8px;
+        }
+
+        .degen-text {
+            font-size: 12px;
+            color: #CCCCCC;
+            line-height: 1.8;
+        }
+
+        /* Dos and Don'ts */
+        .guidelines-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .do-section, .dont-section {
+            padding: 24px;
+            border-radius: 14px;
+            border: 1px solid;
+        }
+
+        .do-section {
+            border-color: #00D2B4;
+            background-color: rgba(0, 210, 180, 0.03);
+        }
+
+        .do-section h2 {
+            color: #00D2B4;
+        }
+
+        .do-section li {
+            list-style: none;
+            padding-left: 20px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: #CCCCCC;
+            position: relative;
+        }
+
+        .do-section li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #00D2B4;
+            font-weight: 700;
+        }
+
+        .dont-section {
+            border-color: #FF3B5C;
+            background-color: rgba(255, 59, 92, 0.03);
+        }
+
+        .dont-section h2 {
+            color: #FF3B5C;
+        }
+
+        .dont-section li {
+            list-style: none;
+            padding-left: 20px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: #CCCCCC;
+            position: relative;
+        }
+
+        .dont-section li::before {
+            content: '✗';
+            position: absolute;
+            left: 0;
+            color: #FF3B5C;
+            font-weight: 700;
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #1A1A25, transparent);
+            margin: 60px 0;
+        }
+
+        /* Section intro text */
+        .section-intro {
+            font-size: 13px;
+            color: #999999;
+            margin-bottom: 30px;
+            line-height: 1.8;
+            max-width: 800px;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                padding: 40px 20px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            .guidelines-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .swatch-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <!-- Header -->
+        <h1>App X Brand Guidelines</h1>
+        <p style="font-size: 14px; color: #666666; margin-bottom: 40px;">Your fighter jet HUD for training recovery. One page reference for the team.</p>
+
+        <div class="divider"></div>
+
+        <!-- 1. Brand Overview -->
+        <section>
+            <h2>1. Brand Overview</h2>
+            <div class="section-intro">
+                <p>App X is a companion app for Whoop 5.0 that does everything the Whoop app should have done. Built around the core loop:</p>
+                <p><strong>Warmup → Train → Eat → Recover → Repeat</strong></p>
+                <p>The brand is dark, premium, raw, and futuristic — like a fighter jet HUD meets gym culture. It has personality and edge that Whoop lacks. App X talks to you like your brutally honest lifting partner. Data-backed. Performance-obsessed. Zero corporate bullshit.</p>
+            </div>
+
+            <div class="card">
+                <h3>Core Attributes</h3>
+                <p><strong>Dark.</strong> Deep black, always. Never gray or light.</p>
+                <p><strong>Premium.</strong> Glow effects, precision typography, meaningful animations. Every pixel earns its place.</p>
+                <p><strong>Raw.</strong> Unfiltered data. Roasts you when you mess up. Celebrates your wins hard.</p>
+                <p><strong>Futuristic.</strong> HUD aesthetics, monospace readouts, color-coded alerts. Feels like flying an F-16, not opening Gmail.</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 2. Color System -->
+        <section>
+            <h2>2. Color System</h2>
+            <p class="section-intro">Every color has a job. Colors aren't decorative — they communicate state, urgency, and meaning. Learn them. Use them consistently.</p>
+
+            <h3>Core Palette</h3>
+            <div class="swatch-grid">
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #0A0A0F;">
+                        #0A0A0F
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Void</div>
+                        <div class="swatch-hex">Background</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #111118;">
+                        #111118
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Surface</div>
+                        <div class="swatch-hex">Cards, panels</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #1A1A25;">
+                        #1A1A25
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Border</div>
+                        <div class="swatch-hex">Dividers, lines</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #00D2B4;">
+                        #00D2B4
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Primary Teal</div>
+                        <div class="swatch-hex">Signature color</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #FFB800;">
+                        #FFB800
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Warning Amber</div>
+                        <div class="swatch-hex">Caution states</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #FF3B5C;">
+                        #FF3B5C
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Degen Red</div>
+                        <div class="swatch-hex">Damage mode only</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #8B5CF6;">
+                        #8B5CF6
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Sleep Purple</div>
+                        <div class="swatch-hex">Sleep/recovery</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #4A9EFF;">
+                        #4A9EFF
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Hydration Blue</div>
+                        <div class="swatch-hex">Water/fluids</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Text Hierarchy</h3>
+            <div class="swatch-grid">
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #FFFFFF;">
+                        #FFFFFF
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Text Primary</div>
+                        <div class="swatch-hex">Main labels</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #999999;">
+                        #999999
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Text Secondary</div>
+                        <div class="swatch-hex">Body text</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #555555;">
+                        #555555
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Text Tertiary</div>
+                        <div class="swatch-hex">Meta text</div>
+                    </div>
+                </div>
+
+                <div class="swatch">
+                    <div class="swatch-color" style="background-color: #333333;">
+                        #333333
+                    </div>
+                    <div class="swatch-info">
+                        <div class="swatch-name">Text Muted</div>
+                        <div class="swatch-hex">Disabled states</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Color Usage Rules</h3>
+                <p><strong>Teal (#00D2B4):</strong> The signature color. Use for active states, positive metrics, completed rings, primary actions, emphasis. It's the app's voice.</p>
+                <p><strong>Amber (#FFB800):</strong> Warnings and caution. Zone 3 heart rate, fasting alerts, "slow down" signals. Not critical, but pay attention.</p>
+                <p><strong>Red (#FF3B5C):</strong> DEGEN MODE ONLY. Never use red in standard mode. Red = damage reports, danger states, broken recovery. Darkness ahead.</p>
+                <p><strong>Purple (#8B5CF6):</strong> Sleep and micronutrient data. Recovery focus. Calming but technical.</p>
+                <p><strong>Blue (#4A9EFF):</strong> Hydration only. Don't repurpose it. Keeps water data visually isolated.</p>
+                <p><strong>Backgrounds:</strong> Always deep black (#0A0A0F). Never gray, never light. The void is the foundation.</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 3. Typography -->
+        <section>
+            <h2>3. Typography</h2>
+            <p class="section-intro">Typography is hierarchy. The bigger the number, the more important the metric. Use these weights and sizes consistently.</p>
+
+            <div class="components-grid">
+                <div class="typography-sample">
+                    <div class="sample-label">Display Numbers (Hero Metrics)</div>
+                    <div style="font-family: 'Inter', sans-serif;">
+                        <div class="display-number">87<span class="display-unit">%</span></div>
+                        <p style="margin-top: 8px; font-size: 11px; color: #555555;">Inter • 44-56px • Weight 800 • Letter-spacing -2px</p>
+                        <p style="font-size: 11px; color: #555555; margin-top: 4px;">Units go smaller and lighter beside the number.</p>
+                    </div>
+                </div>
+
+                <div class="typography-sample">
+                    <div class="sample-label">Headings / Section Titles</div>
+                    <div class="heading-sample">Explosive Strength</div>
+                    <div class="heading-sample" style="font-size: 18px;">Max Heart Rate</div>
+                    <div class="heading-sample" style="font-size: 16px;">Recovery Status</div>
+                    <p style="margin-top: 12px; font-size: 11px; color: #555555;">Inter • 16-22px • Weight 700</p>
+                </div>
+
+                <div class="typography-sample">
+                    <div class="sample-label">Body Text</div>
+                    <div class="body-text">Your HRV is 15% below your baseline. Sleep quality matters more than duration tonight. Get 90 minutes minimum.</div>
+                    <p style="margin-top: 12px; font-size: 11px; color: #555555;">Inter • 12-13px • Weight 400 • Color #999</p>
+                </div>
+
+                <div class="typography-sample">
+                    <div class="sample-label">Data Labels</div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="mono-label">STRAIN SCORE</div>
+                        <div class="mono-label">HEART RATE ZONE</div>
+                        <div class="mono-label">RECOVERY WINDOW</div>
+                    </div>
+                    <p style="margin-top: 12px; font-size: 11px; color: #555555;">JetBrains Mono • 9-10px • UPPERCASE • Letter-spacing 2-3px</p>
+                </div>
+
+                <div class="typography-sample">
+                    <div class="sample-label">Mono Data Readouts</div>
+                    <div class="mono-data">67 BPM</div>
+                    <div class="mono-data">HRV: 42ms</div>
+                    <div class="mono-data">2025-02-09 06:43:22</div>
+                    <p style="margin-top: 12px; font-size: 11px; color: #555555;">JetBrains Mono • 11px • Weight 400</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Typography Rules</h3>
+                <p><strong>Display numbers never have units at the same size.</strong> 87 in large, % in small beside it. The big number is the hero.</p>
+                <p><strong>All data labels are uppercase monospace with wide letter spacing.</strong> It's technical, it's precise, it looks like a HUD.</p>
+                <p><strong>AI coach text uses body style but highlights emphasis.</strong> "You've earned this one" vs. "you've earned". Bold the win.</p>
+                <p><strong>Never use more than 2 font weights in a single card.</strong> Usually just 400 and 700. 800 is for display numbers only.</p>
+                <p><strong>Always use Inter for readable text, JetBrains Mono for technical data.</strong> No exceptions. No system fonts.</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 4. Component Patterns -->
+        <section>
+            <h2>4. Component Patterns</h2>
+            <p class="section-intro">These are the building blocks. Learn to build them. Master them. They're used everywhere.</p>
+
+            <h3>Cards</h3>
+            <div class="components-grid">
+                <div class="component-example">
+                    <div class="component-label">Standard Card</div>
+                    <div style="margin-bottom: 12px;">
+                        <p style="font-size: 11px; color: #555555; margin-bottom: 8px;">Background: #111118</p>
+                        <p style="font-size: 11px; color: #555555; margin-bottom: 8px;">Border: 1px #1A1A25</p>
+                        <p style="font-size: 11px; color: #555555; margin-bottom: 8px;">Border-radius: 14px</p>
+                        <p style="font-size: 11px; color: #555555;">Top gradient accent: Teal</p>
+                    </div>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Example Content</div>
+                    <div class="heading-sample" style="font-size: 16px;">Heavy Leg Day</div>
+                    <p style="font-size: 12px; color: #CCCCCC;">Volume: 4,320 reps at 67% AVG intensity</p>
+                </div>
+            </div>
+
+            <h3>Rings (Metric Visualizations)</h3>
+            <div class="components-grid">
+                <div class="component-example">
+                    <div class="component-label">Teal Ring (Active)</div>
+                    <div class="ring-container">
+                        <div class="ring ring-teal">
+                            <div class="ring-text">87%</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #555555; text-align: center;">Glow effect via drop-shadow matching ring color</p>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Amber Ring (Warning)</div>
+                    <div class="ring-container">
+                        <div class="ring ring-amber">
+                            <div class="ring-text">42%</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #555555; text-align: center;">Attention needed. Caution state.</p>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Purple Ring (Sleep)</div>
+                    <div class="ring-container">
+                        <div class="ring ring-purple">
+                            <div class="ring-text">7.2h</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #555555; text-align: center;">Sleep duration. Calming tone.</p>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Red Ring (Degen Mode)</div>
+                    <div class="ring-container">
+                        <div class="ring ring-red">
+                            <div class="ring-text">-38%</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #555555; text-align: center;">Damage report. Degen mode active.</p>
+                </div>
+            </div>
+
+            <h3>Buttons & CTAs</h3>
+            <div class="components-grid">
+                <div class="component-example">
+                    <div class="component-label">Primary Button (Ghost)</div>
+                    <button class="button-example button-primary">Log Workout</button>
+                    <p style="font-size: 11px; color: #555555; margin-top: 12px;">Ghost style: border + text only. No solid fills.</p>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Warning Button</div>
+                    <button class="button-example button-warning">Adjust Macros</button>
+                    <p style="font-size: 11px; color: #555555; margin-top: 12px;">Amber border for caution actions.</p>
+                </div>
+
+                <div class="component-example">
+                    <div class="component-label">Danger Button (Degen)</div>
+                    <button class="button-example button-danger">Mark as Damage</button>
+                    <p style="font-size: 11px; color: #555555; margin-top: 12px;">Red border. Degen mode only.</p>
+                </div>
+            </div>
+
+            <h3>Stat Pills</h3>
+            <div class="components-grid">
+                <div class="component-example">
+                    <div class="component-label">Stat Pills</div>
+                    <div class="stat-pills">
+                        <div class="stat-pill">
+                            <span class="stat-pill-label">HR</span>
+                            <span>68 BPM</span>
+                        </div>
+                        <div class="stat-pill">
+                            <span class="stat-pill-label">HRV</span>
+                            <span>45ms</span>
+                        </div>
+                        <div class="stat-pill">
+                            <span class="stat-pill-label">TEMP</span>
+                            <span>98.2°F</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #555555; margin-top: 12px;">Dark background, small border radius, compact padding. Monospace readouts.</p>
+                </div>
+            </div>
+
+            <h3>Section Labels</h3>
+            <div class="card">
+                <div class="mono-label">TODAY'S TRAINING</div>
+                <div style="margin-bottom: 20px;"></div>
+                <div class="mono-label">RECOVERY METRICS</div>
+                <div style="margin-bottom: 20px;"></div>
+                <div class="mono-label">AI INSIGHTS</div>
+                <p style="margin-top: 16px; font-size: 11px; color: #555555;">JetBrains Mono • 9px • UPPERCASE • Letter-spacing 3px • Color #444</p>
+            </div>
+
+            <h3>AI Insight Cards</h3>
+            <div class="ai-insight-card">
+                <div class="ai-tag">AI COACH</div>
+                <div class="ai-message">Your <strong>HRV spiked 12%</strong> after that recovery day. Do more of this. Two more days like yesterday and your baseline moves up permanently.</div>
+            </div>
+
+            <div class="ai-insight-card">
+                <div class="ai-tag">AI INSIGHT</div>
+                <div class="ai-message">Protein intake <strong>dropped 18g from Monday</strong>. Your muscle soreness is 22% higher today. Fuel matters. Grab another chicken breast at dinner.</div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 5. Tone of Voice -->
+        <section>
+            <h2>5. Tone of Voice</h2>
+            <p class="section-intro">App X talks like your brutally honest lifting partner. Direct, data-backed, occasionally roasting you, celebrating hard. Never corporate. Never vague.</p>
+
+            <div class="tone-examples">
+                <div class="tone-card">
+                    <div class="tone-context">After Great Session</div>
+                    <div class="tone-text">"Beast mode. Volume up 12% from last week. Keep this up and your squat PR is falling by Friday."</div>
+                </div>
+
+                <div class="tone-card">
+                    <div class="tone-context">After Degen Night</div>
+                    <div class="tone-text">"8 drinks and 3 hours of sleep. That's a 3-day hole. Your bench PR attempt is pushed to Thursday. Let's get you back."</div>
+                </div>
+
+                <div class="tone-card">
+                    <div class="tone-context">Skipped Workout</div>
+                    <div class="tone-text">"No session logged today. Recovery was green. Just saying."</div>
+                </div>
+
+                <div class="tone-card">
+                    <div class="tone-context">New PR Hit</div>
+                    <div class="tone-text">"New bench 1RM. That's 15 lbs up from 6 weeks ago. You've earned this one."</div>
+                </div>
+
+                <div class="tone-card">
+                    <div class="tone-context">Pre-Fuel Alert</div>
+                    <div class="tone-text">"Heavy legs tomorrow. You need carbs tonight — 100g+ at dinner. Last time you skipped this, your volume dropped 22%."</div>
+                </div>
+
+                <div class="tone-card">
+                    <div class="tone-context">Degen Damage Report</div>
+                    <div class="tone-text">"Yeah that was a rough one. Your recovery is in the gutter. Skip the heavy lifts today — here's a mobility session that'll start digging you out."</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Tone Rules</h3>
+                <p><strong>Never clinical or corporate.</strong> "Your strain level is elevated" is death. "You trained like a madman yesterday" is alive.</p>
+                <p><strong>Use contractions.</strong> You've, that's, don't, didn't. Real people talk this way.</p>
+                <p><strong>Reference specific data.</strong> Never vague praise. "You did well" is nothing. "Volume up 12% from last week" is real.</p>
+                <p><strong>Celebrate genuinely, criticize constructively.</strong> Roast them, but show them the way out of the hole.</p>
+                <p><strong>Occasional dry humor.</strong> Not every message, but when it lands, it lands.</p>
+                <p><strong>Never use exclamation marks more than once per message.</strong> It's not hype culture. It's precision.</p>
+                <p><strong>Degen Mode tone gets darker and more irreverent.</strong> Same directness, but edgier. The data is scarier. The language is sharper.</p>
+                <p><strong>The app never lectures.</strong> It shows you the data and lets the numbers do the talking. You decide what to do with it.</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 6. Mode Shifts -->
+        <section>
+            <h2>6. Mode Shifts: Standard → Degen</h2>
+            <p class="section-intro">App X has two moods. The transition between them should feel real — not just a color swap. The whole app's personality changes.</p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+                <div class="card">
+                    <h3 style="color: #00D2B4;">Standard Mode</h3>
+                    <p><strong>Accent Color:</strong> Teal (#00D2B4)</p>
+                    <p><strong>Surfaces:</strong> Clean dark (#111118), precise borders</p>
+                    <p><strong>Tone:</strong> Direct, data-forward, occasionally roasting but fundamentally supportive</p>
+                    <p><strong>Texture:</strong> Clean, minimal, HUD-like</p>
+                    <p style="margin-top: 12px; font-size: 11px; color: #00D2B4;">You're on the right path. Keep going.</p>
+                </div>
+
+                <div class="degen-section">
+                    <h3 style="color: #FF3B5C;">Degen Mode</h3>
+                    <p><strong>Accent Color:</strong> Red (#FF3B5C)</p>
+                    <p><strong>Surfaces:</strong> Warmer dark (#12080F base), purple undertones, slightly rougher feel</p>
+                    <p><strong>Tone:</strong> Darker, more irreverent, damage-focused, urgent</p>
+                    <p><strong>Texture:</strong> More aggressive, danger-coded, HUD-in-trouble</p>
+                    <p style="margin-top: 12px; font-size: 11px; color: #FF3B5C;">You broke it. Here's how to fix it.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>What Changes Between Modes</h3>
+                <p><strong>1. Primary Color:</strong> Teal becomes Red. Every accent, border highlight, and ring that was teal is now red.</p>
+                <p><strong>2. Surface Base:</strong> Cards shift from pure black toward warmer dark. Slight purple/brown undertone in Degen surfaces.</p>
+                <p><strong>3. AI Voice:</strong> Shifts from supportive to urgent. From "keep this up" to "fix this now".</p>
+                <p><strong>4. Section Labels:</strong> Same monospace style, but different color emphasis. Less about precision, more about warning.</p>
+                <p><strong>5. Visual Intensity:</strong> Degen Mode glows feel more aggressive. Ring shadows are sharper. Borders feel tighter.</p>
+                <p style="margin-top: 16px; font-size: 12px; color: #FF3B5C;"><strong>CRITICAL:</strong> Mode shifts trigger when recovery data shows significant damage or strain. Not just manually. The app's mood reflects your actual status.</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 7. Do's and Don'ts -->
+        <section>
+            <h2>7. Do's and Don'ts</h2>
+
+            <div class="guidelines-grid">
+                <div class="do-section">
+                    <h2>DO</h2>
+                    <ul>
+                        <li>Use the glow/shadow effect on rings and accent elements</li>
+                        <li>Keep backgrounds deep black (never gray)</li>
+                        <li>Let display numbers be the hero of any screen</li>
+                        <li>Use monospace for all data labels and technical readouts</li>
+                        <li>Make the AI voice feel personal and specific to the user</li>
+                        <li>Use the noise texture overlay for depth and premium feel</li>
+                        <li>Stack multiple data points in a visual hierarchy</li>
+                        <li>Reference specific numbers when giving feedback</li>
+                        <li>Animate rings on active state (gentle pulse)</li>
+                        <li>Use negative space. Don't pack cards. Let them breathe.</li>
+                    </ul>
+                </div>
+
+                <div class="dont-section">
+                    <h2>DON'T</h2>
+                    <ul>
+                        <li>Use solid bright backgrounds (no teal/red/amber backgrounds)</li>
+                        <li>Mix accent colors in the same card (one accent per context)</li>
+                        <li>Use red outside of Degen Mode</li>
+                        <li>Make the AI sound like a corporate wellness chatbot</li>
+                        <li>Use light mode (the app is always dark)</li>
+                        <li>Put borders on rings (they float on dark backgrounds)</li>
+                        <li>Use more than 2 font weights per card</li>
+                        <li>Attach units to display numbers at the same size</li>
+                        <li>Use generic praise ("great job" without data)</li>
+                        <li>Compromise contrast for aesthetic (text must be readable)</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Footer -->
+        <section style="text-align: center; padding-top: 40px;">
+            <p style="font-size: 12px; color: #555555;">App X Brand Guidelines • Version 1.0</p>
+            <p style="font-size: 11px; color: #333333; margin-top: 12px;">Built for a two-person team. Consistency over perfection. Data over decoration.</p>
+        </section>
+    </main>
+</body>
+</html>

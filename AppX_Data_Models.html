@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App X — Data Models (Doc 03)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            background: #0A0A0F;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" result="noise"/></filter><rect width="100" height="100" fill="%23FFFFFF" filter="url(%23noise)"/></svg>');
+            background-repeat: repeat;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        header {
+            margin-bottom: 80px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .doc-number {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00D2B4;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            opacity: 0.9;
+        }
+
+        h1 {
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #00D2B4 0%, #8B5CF6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #A0A0A8;
+            font-weight: 400;
+            max-width: 800px;
+            margin-top: 12px;
+        }
+
+        .section {
+            margin-bottom: 64px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .section-header {
+            margin-bottom: 28px;
+        }
+
+        .section-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #00D2B4;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            opacity: 0.8;
+        }
+
+        h2 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #FFFFFF;
+        }
+
+        .section-description {
+            font-size: 15px;
+            color: #A0A0A8;
+            line-height: 1.7;
+            max-width: 900px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #111118;
+            border: 1px solid #1A1A25;
+            border-radius: 14px;
+            padding: 32px;
+            margin-bottom: 32px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: #2A2A35;
+            box-shadow: 0 8px 32px rgba(0, 210, 180, 0.1);
+        }
+
+        .code-block {
+            background: #08080D;
+            border: 1px solid #1A1A25;
+            border-radius: 10px;
+            padding: 24px;
+            overflow-x: auto;
+            margin: 20px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #E0E0E8;
+        }
+
+        .code-block code {
+            display: block;
+            white-space: pre;
+        }
+
+        /* Syntax highlighting */
+        .keyword {
+            color: #00D2B4;
+            font-weight: 600;
+        }
+
+        .type {
+            color: #00D2B4;
+        }
+
+        .string-type {
+            color: #FFB800;
+        }
+
+        .number {
+            color: #8B5CF6;
+        }
+
+        .comment {
+            color: #666666;
+            font-style: italic;
+        }
+
+        .property {
+            color: #E0E0E8;
+        }
+
+        .relationships {
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid #1A1A25;
+            font-size: 13px;
+            color: #A0A0A8;
+            line-height: 1.7;
+        }
+
+        .relationships strong {
+            color: #00D2B4;
+            font-weight: 600;
+        }
+
+        .relationships code {
+            background: rgba(0, 210, 180, 0.1);
+            color: #00D2B4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        footer {
+            margin-top: 100px;
+            padding: 40px 0;
+            border-top: 1px solid #1A1A25;
+            text-align: center;
+            color: #A0A0A8;
+            font-size: 13px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .accent-teal {
+            color: #00D2B4;
+        }
+
+        .accent-amber {
+            color: #FFB800;
+        }
+
+        .accent-red {
+            color: #FF3B5C;
+        }
+
+        .accent-purple {
+            color: #8B5CF6;
+        }
+
+        .accent-blue {
+            color: #4A9EFF;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 40px 24px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+
+            .card {
+                padding: 24px;
+            }
+
+            .code-block {
+                padding: 16px;
+                font-size: 12px;
+            }
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0A0A0F;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1A1A25;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2A2A35;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="doc-number">Doc 03</div>
+            <h1>Data Models</h1>
+            <p class="subtitle">TypeScript interfaces for every data type in App X. Copy-paste ready for Cursor.</p>
+        </header>
+
+        <!-- Section 1: Core User Profile -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 1</div>
+                <h2>Core User Profile</h2>
+                <p class="section-description">User account structure, settings, preferences, and subscription information. The root entity for all user-scoped data.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">UserProfile</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">email</span>: <span class="string-type">string</span>;
+  <span class="property">displayName</span>: <span class="string-type">string</span>;
+  <span class="property">avatarUrl</span>?: <span class="string-type">string</span>;
+  <span class="property">createdAt</span>: <span class="string-type">string</span>; <span class="comment">// ISO 8601</span>
+  <span class="property">settings</span>: <span class="type">UserSettings</span>;
+  <span class="property">connectedDevices</span>: <span class="type">ConnectedDevice</span>[];
+  <span class="property">subscription</span>: <span class="type">SubscriptionTier</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">UserSettings</span> {
+  <span class="property">units</span>: <span class="string-type">'imperial'</span> | <span class="string-type">'metric'</span>;
+  <span class="property">theme</span>: <span class="string-type">'dark'</span>; <span class="comment">// App X is always dark</span>
+  <span class="property">degenMode</span>: <span class="keyword">boolean</span>;
+  <span class="property">notifications</span>: <span class="type">NotificationPreferences</span>;
+  <span class="property">trainingPreferences</span>: <span class="type">TrainingPreferences</span>;
+  <span class="property">nutritionPreferences</span>: <span class="type">NutritionPreferences</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">NotificationPreferences</span> {
+  <span class="property">morningCheckIn</span>: <span class="keyword">boolean</span>;
+  <span class="property">workoutReminders</span>: <span class="keyword">boolean</span>;
+  <span class="property">recoveryAlerts</span>: <span class="keyword">boolean</span>;
+  <span class="property">degenAlerts</span>: <span class="keyword">boolean</span>;
+  <span class="property">sleepReminders</span>: <span class="keyword">boolean</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">TrainingPreferences</span> {
+  <span class="property">fitnessLevel</span>: <span class="string-type">'beginner'</span> | <span class="string-type">'intermediate'</span> | <span class="string-type">'advanced'</span> | <span class="string-type">'elite'</span>;
+  <span class="property">primaryGoal</span>: <span class="string-type">'strength'</span> | <span class="string-type">'hypertrophy'</span> | <span class="string-type">'endurance'</span> | <span class="string-type">'general'</span>;
+  <span class="property">preferredWorkoutDays</span>: <span class="number">number</span>[]; <span class="comment">// 0=Sun, 6=Sat</span>
+  <span class="property">autoRestTimer</span>: <span class="keyword">boolean</span>;
+  <span class="property">restTimerDuration</span>: <span class="number">number</span>; <span class="comment">// seconds</span>
+}
+
+<span class="keyword">interface</span> <span class="type">NutritionPreferences</span> {
+  <span class="property">trackingEnabled</span>: <span class="keyword">boolean</span>;
+  <span class="property">calorieTarget</span>?: <span class="number">number</span>;
+  <span class="property">proteinTarget</span>?: <span class="number">number</span>; <span class="comment">// grams</span>
+  <span class="property">carbTarget</span>?: <span class="number">number</span>;
+  <span class="property">fatTarget</span>?: <span class="number">number</span>;
+  <span class="property">waterTarget</span>?: <span class="number">number</span>; <span class="comment">// ml</span>
+  <span class="property">mealReminders</span>: <span class="keyword">boolean</span>;
+}
+
+<span class="keyword">type</span> <span class="type">SubscriptionTier</span> = <span class="string-type">'free'</span> | <span class="string-type">'pro'</span> | <span class="string-type">'elite'</span>;</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>RootState.user</code>, all user-scoped entities
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Wearable Data -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 2</div>
+                <h2>Wearable Data (Normalized)</h2>
+                <p class="section-description">Universal data model for all wearable device integrations. Every metric from WHOOP, Oura, Apple Watch, Garmin, and Fitbit flows through <code>NormalizedDataPoint</code>.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">ConnectedDevice</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">source</span>: <span class="type">WearableSource</span>;
+  <span class="property">deviceName</span>: <span class="string-type">string</span>;
+  <span class="property">connectedAt</span>: <span class="string-type">string</span>;
+  <span class="property">lastSyncAt</span>: <span class="string-type">string</span>;
+  <span class="property">status</span>: <span class="string-type">'connected'</span> | <span class="string-type">'disconnected'</span> | <span class="string-type">'syncing'</span> | <span class="string-type">'error'</span>;
+}
+
+<span class="keyword">type</span> <span class="type">WearableSource</span> = <span class="string-type">'whoop'</span> | <span class="string-type">'oura'</span> | <span class="string-type">'apple_watch'</span> | <span class="string-type">'garmin'</span> | <span class="string-type">'fitbit'</span>;
+
+<span class="comment">// The universal normalized data point — ALL wearable data flows through this</span>
+<span class="keyword">interface</span> <span class="type">NormalizedDataPoint</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">source</span>: <span class="type">WearableSource</span>;
+  <span class="property">metric</span>: <span class="type">MetricType</span>;
+  <span class="property">value</span>: <span class="number">number</span>;
+  <span class="property">unit</span>: <span class="string-type">string</span>;
+  <span class="property">timestamp</span>: <span class="string-type">string</span>; <span class="comment">// ISO 8601</span>
+  <span class="property">confidence</span>?: <span class="number">number</span>; <span class="comment">// 0-1, how reliable</span>
+  <span class="property">raw</span>?: <span class="keyword">Record</span>&lt;<span class="string-type">string</span>, <span class="keyword">unknown</span>&gt;; <span class="comment">// original API response</span>
+}
+
+<span class="keyword">type</span> <span class="type">MetricType</span> =
+  | <span class="string-type">'heart_rate'</span>
+  | <span class="string-type">'heart_rate_variability'</span>
+  | <span class="string-type">'resting_heart_rate'</span>
+  | <span class="string-type">'blood_oxygen'</span>
+  | <span class="string-type">'skin_temperature'</span>
+  | <span class="string-type">'respiratory_rate'</span>
+  | <span class="string-type">'steps'</span>
+  | <span class="string-type">'calories_active'</span>
+  | <span class="string-type">'calories_total'</span>
+  | <span class="string-type">'strain'</span>
+  | <span class="string-type">'recovery_score'</span>
+  | <span class="string-type">'sleep_score'</span>
+  | <span class="string-type">'readiness_score'</span>;</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>WearableState.latestMetrics</code>, <code>SyncResult</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Perfect Day -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 3</div>
+                <h2>Perfect Day (Three Rings)</h2>
+                <p class="section-description">The core gamification model: Nutrition ring, Recovery ring, and Strain ring. Close all three to achieve a Perfect Day.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">PerfectDayState</span> {
+  <span class="property">date</span>: <span class="string-type">string</span>; <span class="comment">// YYYY-MM-DD</span>
+  <span class="property">nutrition</span>: <span class="type">RingState</span>;
+  <span class="property">recovery</span>: <span class="type">RingState</span>;
+  <span class="property">strain</span>: <span class="type">RingState</span>;
+  <span class="property">isPerfectDay</span>: <span class="keyword">boolean</span>; <span class="comment">// all three rings closed</span>
+  <span class="property">streak</span>: <span class="number">number</span>; <span class="comment">// consecutive perfect days</span>
+}
+
+<span class="keyword">interface</span> <span class="type">RingState</span> {
+  <span class="property">current</span>: <span class="number">number</span>;
+  <span class="property">target</span>: <span class="number">number</span>;
+  <span class="property">percentage</span>: <span class="number">number</span>; <span class="comment">// 0-100</span>
+  <span class="property">isClosed</span>: <span class="keyword">boolean</span>; <span class="comment">// current >= target</span>
+  <span class="property">color</span>: <span class="string-type">string</span>; <span class="comment">// hex color for the ring</span>
+  <span class="property">label</span>: <span class="string-type">string</span>;
+  <span class="property">subMetrics</span>: <span class="type">SubMetric</span>[];
+}
+
+<span class="keyword">interface</span> <span class="type">SubMetric</span> {
+  <span class="property">key</span>: <span class="string-type">string</span>;
+  <span class="property">label</span>: <span class="string-type">string</span>;
+  <span class="property">value</span>: <span class="number">number</span>;
+  <span class="property">unit</span>: <span class="string-type">string</span>;
+  <span class="property">trend</span>: <span class="string-type">'up'</span> | <span class="string-type">'down'</span> | <span class="string-type">'stable'</span>;
+  <span class="property">trendPercentage</span>?: <span class="number">number</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>UIState.perfectDay</code>, home screen dashboard
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Workout & Training -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 4</div>
+                <h2>Workout & Training</h2>
+                <p class="section-description">Complete strength training and workout tracking. Includes exercises, sets, personal records, and AI summaries. Tightly integrated with strain metrics and recovery scoring.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">Workout</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="type">WorkoutType</span>;
+  <span class="property">status</span>: <span class="string-type">'planned'</span> | <span class="string-type">'active'</span> | <span class="string-type">'completed'</span> | <span class="string-type">'cancelled'</span>;
+  <span class="property">startedAt</span>?: <span class="string-type">string</span>;
+  <span class="property">completedAt</span>?: <span class="string-type">string</span>;
+  <span class="property">duration</span>?: <span class="number">number</span>; <span class="comment">// seconds</span>
+  <span class="property">exercises</span>: <span class="type">WorkoutExercise</span>[];
+  <span class="property">strain</span>?: <span class="number">number</span>;
+  <span class="property">caloriesBurned</span>?: <span class="number">number</span>;
+  <span class="property">heartRateData</span>: <span class="type">HeartRateTimeSeries</span>;
+  <span class="property">aiSummary</span>?: <span class="string-type">string</span>;
+  <span class="property">prAchieved</span>: <span class="type">PersonalRecord</span>[];
+  <span class="property">feeling</span>?: <span class="number">1</span> | <span class="number">2</span> | <span class="number">3</span> | <span class="number">4</span> | <span class="number">5</span>;
+  <span class="property">notes</span>?: <span class="string-type">string</span>;
+  <span class="property">templateId</span>?: <span class="string-type">string</span>;
+}
+
+<span class="keyword">type</span> <span class="type">WorkoutType</span> = <span class="string-type">'strength'</span> | <span class="string-type">'cardio'</span> | <span class="string-type">'hiit'</span> | <span class="string-type">'flexibility'</span> | <span class="string-type">'sport'</span> | <span class="string-type">'custom'</span>;
+
+<span class="keyword">interface</span> <span class="type">WorkoutExercise</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">exerciseId</span>: <span class="string-type">string</span>; <span class="comment">// references Exercise</span>
+  <span class="property">order</span>: <span class="number">number</span>;
+  <span class="property">sets</span>: <span class="type">ExerciseSet</span>[];
+  <span class="property">restBetweenSets</span>: <span class="number">number</span>; <span class="comment">// seconds</span>
+  <span class="property">notes</span>?: <span class="string-type">string</span>;
+  <span class="property">aiSuggestion</span>?: <span class="string-type">string</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">ExerciseSet</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">setNumber</span>: <span class="number">number</span>;
+  <span class="property">type</span>: <span class="string-type">'warmup'</span> | <span class="string-type">'working'</span> | <span class="string-type">'dropset'</span> | <span class="string-type">'failure'</span>;
+  <span class="property">weight</span>?: <span class="number">number</span>;
+  <span class="property">weightUnit</span>: <span class="string-type">'kg'</span> | <span class="string-type">'lbs'</span>;
+  <span class="property">reps</span>?: <span class="number">number</span>;
+  <span class="property">duration</span>?: <span class="number">number</span>; <span class="comment">// seconds (for timed sets)</span>
+  <span class="property">distance</span>?: <span class="number">number</span>; <span class="comment">// meters (for cardio)</span>
+  <span class="property">rpe</span>?: <span class="number">number</span>; <span class="comment">// 1-10</span>
+  <span class="property">completed</span>: <span class="keyword">boolean</span>;
+  <span class="property">heartRateAvg</span>?: <span class="number">number</span>;
+  <span class="property">heartRatePeak</span>?: <span class="number">number</span>;
+  <span class="property">restTimerUsed</span>: <span class="keyword">boolean</span>;
+  <span class="property">restDuration</span>?: <span class="number">number</span>; <span class="comment">// actual rest taken in seconds</span>
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>WorkoutState</code>, <code>DailyPlan</code>, <code>TemplateExercise</code>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">Exercise</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">name</span>: <span class="string-type">string</span>;
+  <span class="property">category</span>: <span class="type">ExerciseCategory</span>;
+  <span class="property">muscleGroups</span>: <span class="type">MuscleGroup</span>[];
+  <span class="property">equipment</span>: <span class="string-type">string</span>[];
+  <span class="property">instructions</span>?: <span class="string-type">string</span>;
+  <span class="property">videoUrl</span>?: <span class="string-type">string</span>;
+  <span class="property">isCustom</span>: <span class="keyword">boolean</span>;
+}
+
+<span class="keyword">type</span> <span class="type">ExerciseCategory</span> = <span class="string-type">'compound'</span> | <span class="string-type">'isolation'</span> | <span class="string-type">'cardio'</span> | <span class="string-type">'stretch'</span> | <span class="string-type">'bodyweight'</span>;
+
+<span class="keyword">type</span> <span class="type">MuscleGroup</span> =
+  | <span class="string-type">'chest'</span> | <span class="string-type">'back'</span> | <span class="string-type">'shoulders'</span> | <span class="string-type">'biceps'</span> | <span class="string-type">'triceps'</span>
+  | <span class="string-type">'forearms'</span> | <span class="string-type">'quads'</span> | <span class="string-type">'hamstrings'</span> | <span class="string-type">'glutes'</span> | <span class="string-type">'calves'</span>
+  | <span class="string-type">'abs'</span> | <span class="string-type">'obliques'</span> | <span class="string-type">'traps'</span> | <span class="string-type">'lats'</span> | <span class="string-type">'hip_flexors'</span>;
+
+<span class="keyword">interface</span> <span class="type">PersonalRecord</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">exerciseId</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="string-type">'weight'</span> | <span class="string-type">'reps'</span> | <span class="string-type">'volume'</span> | <span class="string-type">'duration'</span> | <span class="string-type">'distance'</span>;
+  <span class="property">value</span>: <span class="number">number</span>;
+  <span class="property">previousValue</span>?: <span class="number">number</span>;
+  <span class="property">achievedAt</span>: <span class="string-type">string</span>;
+  <span class="property">workoutId</span>: <span class="string-type">string</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>Workout.prAchieved</code>, <code>WorkoutState.personalRecords</code>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">HeartRateTimeSeries</span> {
+  <span class="property">samples</span>: <span class="keyword">Array</span>&lt;{ <span class="property">timestamp</span>: <span class="string-type">string</span>; <span class="property">bpm</span>: <span class="number">number</span> }&gt;;
+  <span class="property">avg</span>: <span class="number">number</span>;
+  <span class="property">min</span>: <span class="number">number</span>;
+  <span class="property">max</span>: <span class="number">number</span>;
+  <span class="property">zones</span>: <span class="type">HeartRateZone</span>[];
+}
+
+<span class="keyword">interface</span> <span class="type">HeartRateZone</span> {
+  <span class="property">zone</span>: <span class="number">1</span> | <span class="number">2</span> | <span class="number">3</span> | <span class="number">4</span> | <span class="number">5</span>;
+  <span class="property">label</span>: <span class="string-type">string</span>; <span class="comment">// "Recovery", "Fat Burn", "Cardio", "Peak", "Max"</span>
+  <span class="property">minBpm</span>: <span class="number">number</span>;
+  <span class="property">maxBpm</span>: <span class="number">number</span>;
+  <span class="property">duration</span>: <span class="number">number</span>; <span class="comment">// seconds in this zone</span>
+  <span class="property">percentage</span>: <span class="number">number</span>; <span class="comment">// % of workout in this zone</span>
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>Workout</code>, <code>EnduranceActivity</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Endurance & GPS -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 5</div>
+                <h2>Endurance & GPS</h2>
+                <p class="section-description">Running, cycling, swimming, hiking, and walking activities with GPS tracking, elevation, splits, and full performance analytics.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">EnduranceActivity</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="string-type">'run'</span> | <span class="string-type">'bike'</span> | <span class="string-type">'swim'</span> | <span class="string-type">'hike'</span> | <span class="string-type">'walk'</span>;
+  <span class="property">startedAt</span>: <span class="string-type">string</span>;
+  <span class="property">completedAt</span>: <span class="string-type">string</span>;
+  <span class="property">distance</span>: <span class="number">number</span>; <span class="comment">// meters</span>
+  <span class="property">duration</span>: <span class="number">number</span>; <span class="comment">// seconds</span>
+  <span class="property">pace</span>: <span class="type">PaceData</span>;
+  <span class="property">elevation</span>: <span class="type">ElevationData</span>;
+  <span class="property">gpsTrack</span>: <span class="type">GpsPoint</span>[];
+  <span class="property">splits</span>: <span class="type">Split</span>[];
+  <span class="property">heartRateData</span>: <span class="type">HeartRateTimeSeries</span>;
+  <span class="property">weather</span>?: <span class="type">WeatherSnapshot</span>;
+  <span class="property">shoeId</span>?: <span class="string-type">string</span>; <span class="comment">// references GearItem</span>
+  <span class="property">stravaExported</span>: <span class="keyword">boolean</span>;
+  <span class="property">caloriesBurned</span>: <span class="number">number</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">PaceData</span> {
+  <span class="property">average</span>: <span class="number">number</span>; <span class="comment">// seconds per km</span>
+  <span class="property">best</span>: <span class="number">number</span>;
+  <span class="property">worst</span>: <span class="number">number</span>;
+  <span class="property">variability</span>: <span class="number">number</span>; <span class="comment">// coefficient of variation</span>
+}
+
+<span class="keyword">interface</span> <span class="type">GpsPoint</span> {
+  <span class="property">latitude</span>: <span class="number">number</span>;
+  <span class="property">longitude</span>: <span class="number">number</span>;
+  <span class="property">altitude</span>: <span class="number">number</span>;
+  <span class="property">timestamp</span>: <span class="string-type">string</span>;
+  <span class="property">speed</span>: <span class="number">number</span>; <span class="comment">// m/s</span>
+  <span class="property">heartRate</span>?: <span class="number">number</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>EnduranceState.activities</code>, gear tracking
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6: Sleep & Recovery -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 6</div>
+                <h2>Sleep & Recovery</h2>
+                <p class="section-description">Sleep tracking with stage analysis, recovery scores, and sleep debt tracking. Foundation for readiness and performance predictions.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">SleepSession</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">date</span>: <span class="string-type">string</span>; <span class="comment">// YYYY-MM-DD</span>
+  <span class="property">bedtime</span>: <span class="string-type">string</span>; <span class="comment">// ISO 8601</span>
+  <span class="property">wakeTime</span>: <span class="string-type">string</span>;
+  <span class="property">totalDuration</span>: <span class="number">number</span>; <span class="comment">// minutes</span>
+  <span class="property">sleepScore</span>: <span class="number">number</span>; <span class="comment">// 0-100</span>
+  <span class="property">stages</span>: <span class="type">SleepStage</span>[];
+  <span class="property">metrics</span>: <span class="type">SleepMetrics</span>;
+  <span class="property">debtStatus</span>: <span class="type">SleepDebtStatus</span>;
+  <span class="property">aiAnalysis</span>?: <span class="string-type">string</span>;
+  <span class="property">source</span>: <span class="type">WearableSource</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">RecoveryScore</span> {
+  <span class="property">date</span>: <span class="string-type">string</span>;
+  <span class="property">overall</span>: <span class="number">number</span>; <span class="comment">// 0-100</span>
+  <span class="property">hrv</span>: <span class="number">number</span>;
+  <span class="property">restingHR</span>: <span class="number">number</span>;
+  <span class="property">sleepQuality</span>: <span class="number">number</span>;
+  <span class="property">previousDayStrain</span>: <span class="number">number</span>;
+  <span class="property">status</span>: <span class="string-type">'poor'</span> | <span class="string-type">'low'</span> | <span class="string-type">'moderate'</span> | <span class="string-type">'good'</span> | <span class="string-type">'peak'</span>;
+  <span class="property">recommendation</span>: <span class="string-type">string</span>;
+  <span class="property">readyFor</span>: <span class="type">WorkoutType</span>[]; <span class="comment">// what types of workout are OK today</span>
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>RecoveryState</code>, <code>PerfectDayState</code>, daily recommendations
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 7: Nutrition -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 7</div>
+                <h2>Nutrition</h2>
+                <p class="section-description">Food logging, macro tracking, meal timing, and pre-workout fuel suggestions. Integrates with the Nutrition ring in Perfect Day.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">NutritionDay</span> {
+  <span class="property">date</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">meals</span>: <span class="type">Meal</span>[];
+  <span class="property">waterIntake</span>: <span class="number">number</span>; <span class="comment">// ml</span>
+  <span class="property">supplements</span>: <span class="type">SupplementLog</span>[];
+  <span class="property">totals</span>: <span class="type">MacroTotals</span>;
+  <span class="property">ringPercentage</span>: <span class="number">number</span>; <span class="comment">// for Perfect Day nutrition ring</span>
+  <span class="property">preFuelSuggestion</span>?: <span class="type">PreFuelSuggestion</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">Meal</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="string-type">'breakfast'</span> | <span class="string-type">'lunch'</span> | <span class="string-type">'dinner'</span> | <span class="string-type">'snack'</span> | <span class="string-type">'pre_workout'</span> | <span class="string-type">'post_workout'</span>;
+  <span class="property">time</span>: <span class="string-type">string</span>;
+  <span class="property">items</span>: <span class="type">FoodItem</span>[];
+  <span class="property">totalCalories</span>: <span class="number">number</span>;
+  <span class="property">macros</span>: <span class="type">Macros</span>;
+  <span class="property">photo</span>?: <span class="string-type">string</span>; <span class="comment">// local URI</span>
+}
+
+<span class="keyword">interface</span> <span class="type">Macros</span> {
+  <span class="property">protein</span>: <span class="number">number</span>; <span class="comment">// grams</span>
+  <span class="property">carbs</span>: <span class="number">number</span>;
+  <span class="property">fat</span>: <span class="number">number</span>;
+  <span class="property">fiber</span>?: <span class="number">number</span>;
+  <span class="property">sugar</span>?: <span class="number">number</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>NutritionState</code>, <code>PerfectDayState.nutrition</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 8: Goals -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 8</div>
+                <h2>Goals</h2>
+                <p class="section-description">Long-term goal tracking with milestones, progress history, and AI insights. Supports weight loss, strength, endurance, and habit goals.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">Goal</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="type">GoalType</span>;
+  <span class="property">title</span>: <span class="string-type">string</span>;
+  <span class="property">description</span>?: <span class="string-type">string</span>;
+  <span class="property">target</span>: <span class="type">GoalTarget</span>;
+  <span class="property">current</span>: <span class="number">number</span>;
+  <span class="property">unit</span>: <span class="string-type">string</span>;
+  <span class="property">startDate</span>: <span class="string-type">string</span>;
+  <span class="property">targetDate</span>?: <span class="string-type">string</span>;
+  <span class="property">status</span>: <span class="string-type">'active'</span> | <span class="string-type">'completed'</span> | <span class="string-type">'paused'</span> | <span class="string-type">'failed'</span>;
+  <span class="property">milestones</span>: <span class="type">Milestone</span>[];
+  <span class="property">progress</span>: <span class="type">GoalProgress</span>[];
+  <span class="property">aiInsight</span>?: <span class="string-type">string</span>;
+  <span class="property">createdAt</span>: <span class="string-type">string</span>;
+}
+
+<span class="keyword">type</span> <span class="type">GoalType</span> =
+  | <span class="string-type">'weight_loss'</span> | <span class="string-type">'weight_gain'</span> | <span class="string-type">'strength'</span> | <span class="string-type">'endurance'</span>
+  | <span class="string-type">'body_composition'</span> | <span class="string-type">'habit'</span> | <span class="string-type">'nutrition'</span> | <span class="string-type">'sleep'</span> | <span class="string-type">'custom'</span>;</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>GoalState</code>, home dashboard
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 9: Morning Check-In -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 9</div>
+                <h2>Morning Check-In</h2>
+                <p class="section-description">Daily ritual to confirm workout plans and receive AI-generated daily plans. Triggers <code>DailyPlan</code> generation based on user response and recovery state.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">MorningCheckIn</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">date</span>: <span class="string-type">string</span>;
+  <span class="property">completedAt</span>: <span class="string-type">string</span>;
+  <span class="property">responses</span>: {
+    <span class="property">confirmWorkout</span>: <span class="keyword">boolean</span>;
+    <span class="property">preferredTime</span>?: <span class="string-type">string</span>; <span class="comment">// "morning" | "afternoon" | "evening"</span>
+    <span class="property">feeling</span>: <span class="number">1</span> | <span class="number">2</span> | <span class="number">3</span> | <span class="number">4</span> | <span class="number">5</span>;
+  };
+  <span class="property">generatedPlan</span>?: <span class="type">DailyPlan</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">DailyPlan</span> {
+  <span class="property">workout</span>?: {
+    <span class="property">templateId</span>: <span class="string-type">string</span>;
+    <span class="property">suggestedTime</span>: <span class="string-type">string</span>;
+    <span class="property">adjustments</span>: <span class="string-type">string</span>; <span class="comment">// AI-suggested modifications</span>
+  };
+  <span class="property">nutrition</span>: {
+    <span class="property">calorieTarget</span>: <span class="number">number</span>;
+    <span class="property">mealSuggestions</span>: <span class="string-type">string</span>[];
+    <span class="property">hydrationTarget</span>: <span class="number">number</span>;
+  };
+  <span class="property">recovery</span>: {
+    <span class="property">priority</span>: <span class="string-type">'active_recovery'</span> | <span class="string-type">'rest'</span> | <span class="string-type">'light'</span> | <span class="string-type">'normal'</span> | <span class="string-type">'push'</span>;
+    <span class="property">suggestion</span>: <span class="string-type">string</span>;
+  };
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>UIState.morningCheckIn</code>, onboarding flow
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 10: Degen Mode -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 10</div>
+                <h2>Degen Mode</h2>
+                <p class="section-description">Track degenerate health events (late nights, alcohol, poor sleep, etc.). Generates brutally honest AI damage reports and comeback plans.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">DegenEvent</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">date</span>: <span class="string-type">string</span>;
+  <span class="property">triggeredAt</span>: <span class="string-type">string</span>;
+  <span class="property">resolvedAt</span>?: <span class="string-type">string</span>;
+  <span class="property">triggers</span>: <span class="type">DegenTrigger</span>[];
+  <span class="property">damageReport</span>?: <span class="type">DamageReport</span>;
+  <span class="property">comebackPlan</span>?: <span class="type">ComebackPlan</span>;
+  <span class="property">status</span>: <span class="string-type">'active'</span> | <span class="string-type">'recovering'</span> | <span class="string-type">'resolved'</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">DegenTrigger</span> {
+  <span class="property">type</span>: <span class="string-type">'late_night'</span> | <span class="string-type">'alcohol'</span> | <span class="string-type">'poor_sleep'</span> | <span class="string-type">'missed_workout'</span> | <span class="string-type">'junk_food'</span> | <span class="string-type">'high_stress'</span>;
+  <span class="property">severity</span>: <span class="string-type">'mild'</span> | <span class="string-type">'moderate'</span> | <span class="string-type">'severe'</span>;
+  <span class="property">detectedAt</span>: <span class="string-type">string</span>;
+  <span class="property">source</span>: <span class="string-type">'manual'</span> | <span class="string-type">'auto'</span>; <span class="comment">// auto = detected from wearable data</span>
+}
+
+<span class="keyword">interface</span> <span class="type">DamageReport</span> {
+  <span class="property">overallSeverity</span>: <span class="string-type">'minor'</span> | <span class="string-type">'moderate'</span> | <span class="string-type">'critical'</span>;
+  <span class="property">recoveryEstimate</span>: <span class="number">number</span>; <span class="comment">// hours</span>
+  <span class="property">metrics</span>: {
+    <span class="property">sleepDebt</span>: <span class="number">number</span>; <span class="comment">// hours</span>
+    <span class="property">hrvImpact</span>: <span class="number">number</span>; <span class="comment">// percentage drop</span>
+    <span class="property">strainDeficit</span>: <span class="number">number</span>;
+    <span class="property">nutritionDeficit</span>: <span class="number">number</span>;
+  };
+  <span class="property">ropiMessages</span>: <span class="string-type">string</span>[]; <span class="comment">// Brutally honest AI messages</span>
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>DegenState</code>, home dashboard notifications
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 11: Gym Photo Diary -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 11</div>
+                <h2>Gym Photo Diary</h2>
+                <p class="section-description">Progress photo tracking with body weight, body fat, and measurement history for visual transformation monitoring.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">PhotoEntry</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">photoUri</span>: <span class="string-type">string</span>;
+  <span class="property">thumbnailUri</span>: <span class="string-type">string</span>;
+  <span class="property">takenAt</span>: <span class="string-type">string</span>;
+  <span class="property">bodyWeight</span>?: <span class="number">number</span>;
+  <span class="property">bodyFatPercentage</span>?: <span class="number">number</span>;
+  <span class="property">measurements</span>?: <span class="type">BodyMeasurements</span>;
+  <span class="property">tags</span>: <span class="string-type">string</span>[];
+  <span class="property">note</span>?: <span class="string-type">string</span>;
+  <span class="property">isFavorite</span>: <span class="keyword">boolean</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">BodyMeasurements</span> {
+  <span class="property">chest</span>?: <span class="number">number</span>;
+  <span class="property">waist</span>?: <span class="number">number</span>;
+  <span class="property">hips</span>?: <span class="number">number</span>;
+  <span class="property">bicepLeft</span>?: <span class="number">number</span>;
+  <span class="property">bicepRight</span>?: <span class="number">number</span>;
+  <span class="property">thighLeft</span>?: <span class="number">number</span>;
+  <span class="property">thighRight</span>?: <span class="number">number</span>;
+  <span class="comment">// all in cm or inches based on user preference</span>
+  <span class="property">unit</span>: <span class="string-type">'cm'</span> | <span class="string-type">'inches'</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> progress tracking, transformation timeline
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 12: Gear Tracker -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 12</div>
+                <h2>Gear Tracker</h2>
+                <p class="section-description">Track running shoes, watches, and heart rate straps. Monitor distance, performance stats, and retirement lifecycle.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">GearItem</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="string-type">'shoes'</span> | <span class="string-type">'watch'</span> | <span class="string-type">'heart_rate_strap'</span> | <span class="string-type">'other'</span>;
+  <span class="property">brand</span>: <span class="string-type">string</span>;
+  <span class="property">model</span>: <span class="string-type">string</span>;
+  <span class="property">nickname</span>?: <span class="string-type">string</span>;
+  <span class="property">purchaseDate</span>?: <span class="string-type">string</span>;
+  <span class="property">totalDistance</span>: <span class="number">number</span>; <span class="comment">// meters</span>
+  <span class="property">totalActivities</span>: <span class="number">number</span>;
+  <span class="property">retired</span>: <span class="keyword">boolean</span>;
+  <span class="property">retiredAt</span>?: <span class="string-type">string</span>;
+  <span class="property">maxDistance</span>?: <span class="number">number</span>; <span class="comment">// recommended lifespan in meters</span>
+  <span class="property">performanceStats</span>?: <span class="type">GearPerformanceStats</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> <code>EnduranceState.gear</code>, endurance activity correlation
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 13: Gut Health -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 13</div>
+                <h2>Gut Health</h2>
+                <p class="section-description">Track digestive health using the Bristol scale with tags and meal correlation analysis for personalized nutrition insights.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">GutEntry</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">timestamp</span>: <span class="string-type">string</span>;
+  <span class="property">type</span>: <span class="type">BristolType</span>;
+  <span class="property">tags</span>: <span class="type">GutTag</span>[];
+  <span class="property">note</span>?: <span class="string-type">string</span>;
+  <span class="property">correlations</span>?: {
+    <span class="property">lastMeal</span>?: <span class="string-type">string</span>;
+    <span class="property">hoursAfterMeal</span>?: <span class="number">number</span>;
+    <span class="property">stressLevel</span>?: <span class="number">number</span>;
+    <span class="property">hydration</span>?: <span class="number">number</span>;
+  };
+}
+
+<span class="keyword">type</span> <span class="type">BristolType</span> = <span class="number">1</span> | <span class="number">2</span> | <span class="number">3</span> | <span class="number">4</span> | <span class="number">5</span> | <span class="number">6</span> | <span class="number">7</span>;
+
+<span class="keyword">type</span> <span class="type">GutTag</span> = <span class="string-type">'bloating'</span> | <span class="string-type">'gas'</span> | <span class="string-type">'cramping'</span> | <span class="string-type">'nausea'</span> | <span class="string-type">'heartburn'</span> | <span class="string-type">'normal'</span> | <span class="string-type">'great'</span>;</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> nutrition analysis, meal correlation
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 14: Flight & Jet Lag -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 14</div>
+                <h2>Flight & Jet Lag</h2>
+                <p class="section-description">Jet lag protocol generation with light exposure, meal timing, sleep schedule, and exercise window recommendations.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">FlightEntry</span> {
+  <span class="property">id</span>: <span class="string-type">string</span>;
+  <span class="property">userId</span>: <span class="string-type">string</span>;
+  <span class="property">departureAirport</span>: <span class="string-type">string</span>; <span class="comment">// IATA code</span>
+  <span class="property">arrivalAirport</span>: <span class="string-type">string</span>;
+  <span class="property">departureTime</span>: <span class="string-type">string</span>; <span class="comment">// local time ISO</span>
+  <span class="property">arrivalTime</span>: <span class="string-type">string</span>; <span class="comment">// local time ISO</span>
+  <span class="property">timezoneShift</span>: <span class="number">number</span>; <span class="comment">// hours</span>
+  <span class="property">direction</span>: <span class="string-type">'east'</span> | <span class="string-type">'west'</span> | <span class="string-type">'none'</span>;
+  <span class="property">jetLagProtocol</span>?: <span class="type">JetLagProtocol</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">JetLagProtocol</span> {
+  <span class="property">adaptationDays</span>: <span class="number">number</span>;
+  <span class="property">lightExposure</span>: <span class="type">LightSchedule</span>[];
+  <span class="property">mealTimingShifts</span>: <span class="type">MealShift</span>[];
+  <span class="property">sleepSchedule</span>: <span class="type">SleepScheduleShift</span>[];
+  <span class="property">caffeineWindow</span>: { <span class="property">start</span>: <span class="string-type">string</span>; <span class="property">end</span>: <span class="string-type">string</span> };
+  <span class="property">melatoninTime</span>?: <span class="string-type">string</span>;
+  <span class="property">exerciseWindow</span>: { <span class="property">start</span>: <span class="string-type">string</span>; <span class="property">end</span>: <span class="string-type">string</span> };
+}</code></div>
+                <div class="relationships">
+                    <strong>Referenced by:</strong> travel planning, recovery protocols
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 15: Redux Store Shape -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 15</div>
+                <h2>Redux Store Shape</h2>
+                <p class="section-description">Complete app state structure. All interfaces above are organized into this root state tree. Use with Redux Toolkit for best results.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">RootState</span> {
+  <span class="property">user</span>: <span class="type">UserState</span>;
+  <span class="property">workout</span>: <span class="type">WorkoutState</span>;
+  <span class="property">nutrition</span>: <span class="type">NutritionState</span>;
+  <span class="property">recovery</span>: <span class="type">RecoveryState</span>;
+  <span class="property">wearable</span>: <span class="type">WearableState</span>;
+  <span class="property">degen</span>: <span class="type">DegenState</span>;
+  <span class="property">goals</span>: <span class="type">GoalState</span>;
+  <span class="property">endurance</span>: <span class="type">EnduranceState</span>;
+  <span class="property">ui</span>: <span class="type">UIState</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">UserState</span> {
+  <span class="property">profile</span>: <span class="type">UserProfile</span> | <span class="keyword">null</span>;
+  <span class="property">isLoading</span>: <span class="keyword">boolean</span>;
+  <span class="property">error</span>: <span class="string-type">string</span> | <span class="keyword">null</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">WorkoutState</span> {
+  <span class="property">activeWorkout</span>: <span class="type">Workout</span> | <span class="keyword">null</span>;
+  <span class="property">templates</span>: <span class="type">WorkoutTemplate</span>[];
+  <span class="property">recentWorkouts</span>: <span class="type">Workout</span>[];
+  <span class="property">exercises</span>: <span class="type">Exercise</span>[];
+  <span class="property">personalRecords</span>: <span class="type">PersonalRecord</span>[];
+  <span class="property">isLoading</span>: <span class="keyword">boolean</span>;
+}
+
+<span class="keyword">interface</span> <span class="type">UIState</span> {
+  <span class="property">perfectDay</span>: <span class="type">PerfectDayState</span> | <span class="keyword">null</span>;
+  <span class="property">morningCheckIn</span>: <span class="type">MorningCheckIn</span> | <span class="keyword">null</span>;
+  <span class="property">activeTab</span>: <span class="string-type">'home'</span> | <span class="string-type">'train'</span> | <span class="string-type">'fuel'</span> | <span class="string-type">'social'</span>;
+  <span class="property">isDegenMode</span>: <span class="keyword">boolean</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Root state:</strong> Access all data via Redux selectors. Used by every component via React-Redux hooks.
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 16: API Response Wrappers -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-number">Section 16</div>
+                <h2>API Response Wrappers</h2>
+                <p class="section-description">Standard API response format and wearable sync result structure. Use these for all backend communication.</p>
+            </div>
+            <div class="card">
+                <div class="code-block"><code><span class="keyword">interface</span> <span class="type">ApiResponse</span>&lt;<span class="type">T</span>&gt; {
+  <span class="property">success</span>: <span class="keyword">boolean</span>;
+  <span class="property">data</span>: <span class="type">T</span>;
+  <span class="property">error</span>?: <span class="type">ApiError</span>;
+  <span class="property">meta</span>?: {
+    <span class="property">page</span>: <span class="number">number</span>;
+    <span class="property">pageSize</span>: <span class="number">number</span>;
+    <span class="property">total</span>: <span class="number">number</span>;
+  };
+}
+
+<span class="keyword">interface</span> <span class="type">ApiError</span> {
+  <span class="property">code</span>: <span class="string-type">string</span>;
+  <span class="property">message</span>: <span class="string-type">string</span>;
+  <span class="property">details</span>?: <span class="keyword">Record</span>&lt;<span class="string-type">string</span>, <span class="keyword">unknown</span>&gt;;
+}
+
+<span class="comment">// Wearable sync response</span>
+<span class="keyword">interface</span> <span class="type">SyncResult</span> {
+  <span class="property">source</span>: <span class="type">WearableSource</span>;
+  <span class="property">syncedAt</span>: <span class="string-type">string</span>;
+  <span class="property">dataPoints</span>: <span class="number">number</span>;
+  <span class="property">metrics</span>: <span class="type">MetricType</span>[];
+  <span class="property">errors</span>: <span class="type">SyncError</span>[];
+}
+
+<span class="keyword">interface</span> <span class="type">SyncError</span> {
+  <span class="property">metric</span>: <span class="type">MetricType</span>;
+  <span class="property">code</span>: <span class="string-type">string</span>;
+  <span class="property">message</span>: <span class="string-type">string</span>;
+}</code></div>
+                <div class="relationships">
+                    <strong>Used by:</strong> All API calls, wearable data sync, error handling
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>App X — Data Models v1.0 — Doc 03 of 05</p>
+        </footer>
+    </div>
+</body>
+</html>

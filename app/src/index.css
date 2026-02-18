@@ -1,0 +1,195 @@
+/* App X — Design tokens (Monochrome + Selective Color) */
+:root {
+  /* Base monochrome */
+  --bg-primary: #000000;
+  --bg-card: #0C0C0C;
+  --bg-card-hover: #111111;
+  --border-color: #1A1A1A;
+  --border-subtle: #111111;
+
+  /* Text hierarchy */
+  --text-primary: #FFFFFF;
+  --text-secondary: #888888;
+  --text-muted: #444444;
+  --text-label: #333333;
+
+  /* Accent colors — used sparingly and with purpose */
+  --color-red: #E5383B;       /* Strain, HR, intensity, alerts */
+  --color-blue: #2563EB;      /* Recovery, sleep, HRV, calm data */
+  --color-green: #22C55E;     /* Nutrition, food, hydration */
+  --color-amber: #F59E0B;     /* Warnings, warmup, moderate */
+  --color-purple: #8B5CF6;    /* HRV, drop sets, special */
+
+  /* Spacing scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius: 14px;
+  --radius-lg: 14px;
+  --radius-pill: 20px;
+  --radius-full: 50%;
+
+  /* Type scale */
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-base: 12px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 18px;
+  --text-3xl: 20px;
+  --text-4xl: 24px;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+
+  /* Animation timing */
+  --anim-fast: 0.15s;
+  --anim-normal: 0.3s;
+  --anim-slow: 0.5s;
+
+  /* Shadows */
+  --shadow-card: 0 2px 12px rgba(0,0,0,0.3);
+  --shadow-dropdown: 0 12px 32px rgba(0,0,0,0.7);
+
+  /* ActivityPulse defaults (overridden by JS at runtime) */
+  --pulse-intensity: 0;
+  --glow-opacity: 0;
+  --glow-spread: 0px;
+  --anim-speed: 1.5s;
+  --card-border-glow: rgba(229, 56, 59, 0);
+  --bg-energy: rgba(229, 56, 59, 0);
+  --color-boost: 1;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-sans);
+  background: #000000;
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle noise texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 10000;
+}
+
+/* Phone viewport */
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  background: var(--bg-primary);
+  overflow-x: hidden;
+}
+
+/* ActivityPulse energy overlay */
+#root::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 430px; height: 300px;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg-energy) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 1s ease;
+}
+
+/* ActivityPulse keyframes */
+@keyframes energyPulse {
+  0%, 100% { opacity: calc(0.5 + var(--pulse-intensity) * 0.5); }
+  50% { opacity: 1; }
+}
+@keyframes energyGlow {
+  0%, 100% { box-shadow: 0 0 var(--glow-spread) var(--card-border-glow); }
+  50% { box-shadow: 0 0 calc(var(--glow-spread) * 2) var(--card-border-glow); }
+}
+@keyframes energyBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(calc(1 + var(--pulse-intensity) * 0.02)); }
+}
+
+/* Body Score count animation */
+@keyframes scoreGlow {
+  0%, 100% { text-shadow: 0 0 60px rgba(255,255,255,0.08); }
+  50% { text-shadow: 0 0 80px rgba(255,255,255,0.15); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1A1A1A; border-radius: 3px; }
+
+/* Inputs */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+input:focus, select:focus { outline: 1px solid #FFFFFF; outline-offset: -1px; }
+
+/* ── Micro-interactions ── */
+button, [role="button"] {
+  transition: transform 0.1s ease, opacity 0.1s ease;
+}
+button:active, [role="button"]:active {
+  transform: scale(0.97);
+}
+
+/* ── Page transitions ── */
+@keyframes pageSlideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pageSlideInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pageFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pageSlideUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.95); }
+}
+
+/* Skeleton loading block */
+.skeleton {
+  background: linear-gradient(90deg, #111 25%, #1A1A1A 50%, #111 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease infinite;
+  border-radius: var(--radius-sm);
+}

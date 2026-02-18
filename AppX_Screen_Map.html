@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App X - Screen Map & Wireframes</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0A0A0F;
+            --bg-card: #111118;
+            --border-color: #1A1A25;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A0A8;
+            --accent-teal: #00D2B4;
+            --accent-amber: #FFB800;
+            --accent-red: #FF3B5C;
+            --accent-purple: #8B5CF6;
+            --accent-blue: #4A9EFF;
+            --border-radius: 14px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Noise texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="400" height="400" fill="%23000000" filter="url(%23noise)" opacity="0.03"/></svg>');
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+            padding: 60px 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            margin-bottom: 80px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-purple) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-subtitle {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Section styling */
+        .section {
+            margin-bottom: 100px;
+            scroll-margin-top: 60px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--accent-teal);
+            text-transform: uppercase;
+            background: rgba(0, 210, 180, 0.1);
+            padding: 4px 12px;
+            border-radius: 6px;
+        }
+
+        .section-title {
+            font-size: 36px;
+            font-weight: 700;
+        }
+
+        /* Card styling */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 32px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-teal);
+            box-shadow: 0 0 20px rgba(0, 210, 180, 0.1);
+        }
+
+        .card h3 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: var(--accent-teal);
+        }
+
+        .card-subtitle {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        /* Navigation Map Diagram */
+        .nav-tree {
+            margin-top: 30px;
+        }
+
+        .tree-level {
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .tree-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-amber);
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            margin-left: 20px;
+        }
+
+        .tree-node {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin: 6px 0;
+            margin-left: 40px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .tree-node::before {
+            content: '';
+            position: absolute;
+            left: -32px;
+            width: 24px;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .tree-node:hover {
+            background-color: rgba(0, 210, 180, 0.05);
+            border-color: var(--accent-teal);
+        }
+
+        .tree-icon {
+            width: 20px;
+            height: 20px;
+            background: var(--accent-blue);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--bg-primary);
+            font-weight: 600;
+        }
+
+        .tree-node-label {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .tree-node-route {
+            color: var(--accent-purple);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        /* Screen Specs */
+        .screen-spec {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .screen-title {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .screen-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-teal);
+        }
+
+        .screen-route {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .wireframe {
+            background: linear-gradient(135deg, rgba(0, 210, 180, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            min-height: 300px;
+        }
+
+        .wireframe-element {
+            background-color: rgba(0, 210, 180, 0.1);
+            border: 1px solid var(--accent-teal);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .wireframe-element.header {
+            background-color: rgba(255, 184, 0, 0.1);
+            border-color: var(--accent-amber);
+        }
+
+        .wireframe-element.button {
+            background-color: rgba(0, 210, 180, 0.15);
+            border-color: var(--accent-teal);
+            font-weight: 600;
+        }
+
+        .wireframe-element.input {
+            background-color: rgba(74, 158, 255, 0.1);
+            border-color: var(--accent-blue);
+        }
+
+        .wireframe-element.card-item {
+            background-color: rgba(139, 92, 246, 0.1);
+            border-color: var(--accent-purple);
+        }
+
+        .content-section {
+            margin-top: 24px;
+        }
+
+        .content-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-amber);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            margin-top: 16px;
+            display: block;
+        }
+
+        .element-list {
+            list-style: none;
+            margin: 16px 0;
+        }
+
+        .element-item {
+            padding: 12px 16px;
+            background-color: rgba(0, 210, 180, 0.03);
+            border-left: 3px solid var(--accent-teal);
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .element-item strong {
+            color: var(--accent-teal);
+        }
+
+        .element-item em {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .states-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .state-card {
+            background-color: rgba(139, 92, 246, 0.05);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .state-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .state-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Interaction Patterns */
+        .interaction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .interaction-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .interaction-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.1);
+        }
+
+        .interaction-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .interaction-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.3) 0%, rgba(0, 210, 180, 0.3) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .interaction-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Empty States */
+        .empty-states-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .empty-state-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+        }
+
+        .empty-state-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-red);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 100px;
+            padding-top: 40px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        /* Tab Bar Visualization */
+        .tab-bar-visual {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            padding: 16px;
+            background-color: rgba(0, 210, 180, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+
+        .tab-item {
+            flex: 1;
+            padding: 12px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-item:hover {
+            border-color: var(--accent-teal);
+        }
+
+        .tab-item.active {
+            background-color: var(--accent-teal);
+            color: var(--bg-primary);
+            border-color: var(--accent-teal);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .content-wrapper {
+                padding: 40px 20px;
+            }
+
+            .page-title {
+                font-size: 32px;
+            }
+
+            .section-title {
+                font-size: 24px;
+            }
+
+            .interaction-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .states-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .empty-states-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Utility classes */
+        .text-accent-teal { color: var(--accent-teal); }
+        .text-accent-amber { color: var(--accent-amber); }
+        .text-accent-red { color: var(--accent-red); }
+        .text-accent-purple { color: var(--accent-purple); }
+        .text-accent-blue { color: var(--accent-blue); }
+
+        .bg-accent-teal { background-color: rgba(0, 210, 180, 0.1); }
+        .bg-accent-purple { background-color: rgba(139, 92, 246, 0.1); }
+
+        .monospace {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        strong {
+            font-weight: 600;
+            color: var(--accent-teal);
+        }
+
+        code {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-blue);
+        }
+    </style>
+</head>
+<body>
+    <div class="content-wrapper">
+        <!-- HEADER -->
+        <header>
+            <h1 class="page-title">App X</h1>
+            <p class="page-subtitle">Doc 2: Screen Map & Wireframes — Phase 1</p>
+        </header>
+
+        <!-- SECTION 1: NAVIGATION MAP -->
+        <section class="section">
+            <div class="section-header">
+                <span class="section-label">Section 1</span>
+                <h2 class="section-title">Navigation Map</h2>
+            </div>
+
+            <div class="card">
+                <h3>How Every Screen Connects</h3>
+                <p class="card-subtitle">Complete visual tree of app navigation and screen relationships</p>
+
+                <!-- Tab Bar -->
+                <div class="nav-tree">
+                    <div class="tree-title">Bottom Tab Bar (4 tabs)</div>
+                    <div class="tab-bar-visual">
+                        <div class="tab-item active">
+                            <div style="font-size: 20px; margin-bottom: 4px;">🏠</div>
+                            Home
+                        </div>
+                        <div class="tab-item">
+                            <div style="font-size: 20px; margin-bottom: 4px;">🏋️</div>
+                            Train
+                        </div>
+                        <div class="tab-item">
+                            <div style="font-size: 20px; margin-bottom: 4px;">⛽</div>
+                            Fuel
+                        </div>
+                        <div class="tab-item">
+                            <div style="font-size: 20px; margin-bottom: 4px;">👥</div>
+                            Social
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HomeScreen Navigation -->
+                <div class="tree-level">
+                    <div class="tree-title">From HomeScreen</div>
+                    <div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap Nutrition Ring</span>
+                            <span class="tree-node-route">NutritionDetailScreen (Phase 2)</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap Recovery Ring</span>
+                            <span class="tree-node-route">SleepInsightsScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap Strain Ring</span>
+                            <span class="tree-node-route">StrainDetailScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap Training Card</span>
+                            <span class="tree-node-route">WorkoutPreviewScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap Morning Check-In</span>
+                            <span class="tree-node-route">MorningCheckInFlow</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap AI Insight</span>
+                            <span class="tree-node-route">ExpandableInsightView (inline)</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">↓</span>
+                            <span class="tree-node-label">Pull down any metric</span>
+                            <span class="tree-node-route">Deep Insights (expandable, inline)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TrainScreen Navigation -->
+                <div class="tree-level">
+                    <div class="tree-title">From TrainScreen</div>
+                    <div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap "Start Workout"</span>
+                            <span class="tree-node-route">WorkoutActiveScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap template</span>
+                            <span class="tree-node-route">WorkoutPreviewScreen → WorkoutActiveScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap exercise history</span>
+                            <span class="tree-node-route">ExerciseDetailScreen</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WorkoutActiveScreen Navigation -->
+                <div class="tree-level">
+                    <div class="tree-title">From WorkoutActiveScreen</div>
+                    <div>
+                        <div class="tree-node">
+                            <span class="tree-icon">⏱</span>
+                            <span class="tree-node-label">Complete last set</span>
+                            <span class="tree-node-route">RestTimerView (inline overlay)</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">✓</span>
+                            <span class="tree-node-label">Rest timer "You're Ready"</span>
+                            <span class="tree-node-route">Progress to next set</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap finish</span>
+                            <span class="tree-node-route">PostWorkoutSummaryScreen</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">←</span>
+                            <span class="tree-node-label">Swipe back</span>
+                            <span class="tree-node-route">Pause/Resume overlay</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Degen Mode -->
+                <div class="tree-level">
+                    <div class="tree-title">Degen Mode</div>
+                    <div>
+                        <div class="tree-node">
+                            <span class="tree-icon">🧟</span>
+                            <span class="tree-node-label">Tap devil icon</span>
+                            <span class="tree-node-route">DegenModeScreen (overlay)</span>
+                        </div>
+                        <div class="tree-node">
+                            <span class="tree-icon">→</span>
+                            <span class="tree-node-label">Tap damage report</span>
+                            <span class="tree-node-route">DamageReportScreen</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SCREEN SPECS -->
+        <section class="section">
+            <div class="section-header">
+                <span class="section-label">Section 2</span>
+                <h2 class="section-title">Screen Specifications</h2>
+            </div>
+
+            <!-- Screen 2.1: HomeScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.1 HomeScreen</span>
+                    <span class="screen-route">/home (Tab 1 — default)</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">Status Bar (time, battery)</div>
+                    <div class="wireframe-element header">Header: APP X logo | Settings ⚙️ | Degen 🧟</div>
+                    <div style="text-align: center; margin: 16px 0; padding: 16px; background-color: rgba(0, 210, 180, 0.1); border-radius: 8px;">
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Perfect Day Rings</div>
+                        <div style="font-size: 24px; margin: 8px 0;">⭕⭕⭕</div>
+                        <div style="color: var(--accent-teal); font-weight: 600;">2/3 RINGS</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">5-day streak</div>
+                    </div>
+                    <div class="wireframe-element card-item">Quick Stats: 68 bpm | 45 ms HRV | 7.2 h | 1,240 cal</div>
+                    <div class="wireframe-element card-item">Morning Check-In Card (dismissible)</div>
+                    <div class="wireframe-element card-item">Today's Training Card</div>
+                    <div class="wireframe-element card-item">AI Insight Card (expandable)</div>
+                    <div class="wireframe-element header">Bottom Tab Bar</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Status Bar:</strong> Native iOS time, battery indicator</li>
+                    <li class="element-item"><strong>Header Row:</strong> "APP X" logo (left), settings gear icon (right), Degen devil icon (right)</li>
+                    <li class="element-item"><strong>Perfect Day Rings:</strong> Three concentric rings (Nutrition teal outer, Recovery purple middle, Strain amber inner). Center shows "2/3 RINGS" or "PERFECT DAY". Below: "5-day streak"</li>
+                    <li class="element-item"><strong>Quick Stats Row:</strong> 4 pills showing Current HR (68 bpm), HRV (45ms), Sleep (7.2h), Calories remaining (1,240 cal)</li>
+                    <li class="element-item"><strong>Morning Check-In Card:</strong> "Good morning. Quick check-in?" with Yes/Later options. Dismissible. <em>Hidden if already completed today</em></li>
+                    <li class="element-item"><strong>Today's Training Card:</strong> Scheduled workout "Leg Day — 7:00am" with recovery indicator dot (green/yellow/red). Tap → WorkoutPreviewScreen. <em>If no workout: "Rest day. Recovery is 87%."</em></li>
+                    <li class="element-item"><strong>AI Insight Card:</strong> Contextual AI message with data reference. Example: "Your HRV is trending up 8% this week." Expandable via pull-down</li>
+                    <li class="element-item"><strong>Bottom Tab Bar:</strong> Home (active), Train, Fuel (Phase 2), Social (Phase 2)</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap Nutrition Ring:</strong> → NutritionDetailScreen (Phase 2)</li>
+                    <li class="element-item"><strong>Tap Recovery Ring:</strong> → SleepInsightsScreen</li>
+                    <li class="element-item"><strong>Tap Strain Ring:</strong> → StrainDetailScreen</li>
+                    <li class="element-item"><strong>Tap Training Card:</strong> → WorkoutPreviewScreen</li>
+                    <li class="element-item"><strong>Tap Morning Check-In:</strong> → MorningCheckInFlow</li>
+                    <li class="element-item"><strong>Tap AI Insight Card:</strong> → Expands inline for full analysis</li>
+                    <li class="element-item"><strong>Pull down any metric:</strong> → Deep insights expand inline</li>
+                    <li class="element-item"><strong>Tap settings icon:</strong> → SettingsScreen</li>
+                    <li class="element-item"><strong>Tap Degen icon:</strong> → DegenModeScreen (overlay)</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">First Open</div>
+                        <div class="state-desc">Morning check-in visible, rings partially filled from overnight recovery data</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Mid-Day</div>
+                        <div class="state-desc">Rings progressing, training card shows next session with recovery status</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Post-Workout</div>
+                        <div class="state-desc">Strain ring jumps, training card shows summary or next workout</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Perfect Day</div>
+                        <div class="state-desc">All rings full, celebration animation, streak counter updates</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No Wearable</div>
+                        <div class="state-desc">HR shows "--", recovery ring shows "Connect device" setup prompt</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No Workouts</div>
+                        <div class="state-desc">Strain ring empty, training card shows "Plan your first workout"</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.2: TrainScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.2 TrainScreen</span>
+                    <span class="screen-route">/train (Tab 2)</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">Header: TRAIN | Search icon 🔍</div>
+                    <div class="wireframe-element card-item">Active Workout Banner (if in progress)</div>
+                    <div class="wireframe-element button">Start Empty Workout</div>
+                    <div class="wireframe-element button">Start from Template</div>
+                    <div class="wireframe-element card-item">Your Templates (scrollable)</div>
+                    <div class="wireframe-element card-item">Recent Workouts (scrollable)</div>
+                    <div class="wireframe-element button">Browse Exercise Library</div>
+                    <div class="wireframe-element header">Bottom Tab Bar</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Header:</strong> "TRAIN" label, search icon</li>
+                    <li class="element-item"><strong>Active Workout Banner:</strong> <em>Only if workout in progress</em>. Shows current exercise, set count, elapsed timer. Tap to return to WorkoutActiveScreen</li>
+                    <li class="element-item"><strong>Quick Start Section:</strong> "Start Empty Workout" button (teal ghost style). "Start from Template" button</li>
+                    <li class="element-item"><strong>Your Templates:</strong> Scrollable list of template cards. Each shows: name, exercise count, last performed date, estimated duration. Long press for edit/delete</li>
+                    <li class="element-item"><strong>Recent Workouts:</strong> Scrollable list of last 5 completed workouts. Shows: name, date, total volume, strain added</li>
+                    <li class="element-item"><strong>Exercise Library Button:</strong> "Browse Exercises" opens ExerciseLibraryScreen</li>
+                    <li class="element-item"><strong>Bottom Tab Bar:</strong> Home, Train (active), Fuel, Social</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap "Start Empty Workout":</strong> → WorkoutActiveScreen with no template</li>
+                    <li class="element-item"><strong>Tap "Start from Template":</strong> Shows list of templates, tap one → WorkoutPreviewScreen</li>
+                    <li class="element-item"><strong>Tap template card:</strong> → WorkoutPreviewScreen</li>
+                    <li class="element-item"><strong>Long press template:</strong> Edit/delete options appear</li>
+                    <li class="element-item"><strong>Tap recent workout:</strong> → PostWorkoutSummaryScreen (read-only historical view)</li>
+                    <li class="element-item"><strong>Tap "Browse Exercises":</strong> → ExerciseLibraryScreen</li>
+                    <li class="element-item"><strong>Tap search icon:</strong> Search exercises/templates</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">No Templates</div>
+                        <div class="state-desc">Show "Create your first template" prompt with + button</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Active Workout</div>
+                        <div class="state-desc">Banner at top with live exercise info and current set count</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Loading</div>
+                        <div class="state-desc">Skeleton loaders for template and recent workout cards</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No History</div>
+                        <div class="state-desc">"Complete your first workout to see history" placeholder</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.3: WorkoutPreviewScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.3 WorkoutPreviewScreen</span>
+                    <span class="screen-route">/workout/preview</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">← Back | WORKOUT PREVIEW</div>
+                    <div class="wireframe-element card-item">Workout Title (editable): "Heavy Leg Day"</div>
+                    <div class="wireframe-element card-item">Recovery Indicator: ● Recovery: 78% (Yellow)</div>
+                    <div style="padding: 12px; background-color: rgba(139, 92, 246, 0.1); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 12px;">
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Exercises (reorderable)</div>
+                        <div style="color: var(--accent-purple);">Squat 4×8 | Last: 185 lbs</div>
+                        <div style="color: var(--accent-purple);">Deadlift 3×5 | Last: 315 lbs</div>
+                        <div style="color: var(--accent-purple);">Leg Press 3×10 | Last: 405 lbs</div>
+                    </div>
+                    <div class="wireframe-element button">+ Add Exercise</div>
+                    <div class="wireframe-element card-item">AI Suggestion (accept/dismiss)</div>
+                    <div class="wireframe-element button">Start Workout</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Header:</strong> Back arrow button, "WORKOUT PREVIEW" label</li>
+                    <li class="element-item"><strong>Workout Title:</strong> Large, editable text field. Example: "Heavy Leg Day"</li>
+                    <li class="element-item"><strong>Recovery Indicator:</strong> Colored dot (green/yellow/red) + text. Example: "Recovery: 78% (Yellow)"</li>
+                    <li class="element-item"><strong>Exercise List:</strong> Scrollable, reorderable via drag handles on left. Each exercise shows: name, sets × reps, weight from last session. Swipe left to remove</li>
+                    <li class="element-item"><strong>"Add Exercise" Button:</strong> + icon, opens exercise picker</li>
+                    <li class="element-item"><strong>AI Suggestion Card:</strong> Example: "Based on recovery, reduce squat volume by 1 set". Accept/Dismiss buttons</li>
+                    <li class="element-item"><strong>Estimated Duration:</strong> Calculated from exercises, shown below suggestions</li>
+                    <li class="element-item"><strong>Estimated Strain:</strong> Calculated metric shown near duration</li>
+                    <li class="element-item"><strong>"Start Workout" Button:</strong> Large, teal, fixed at bottom of screen</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap title:</strong> Enter edit mode for workout name</li>
+                    <li class="element-item"><strong>Drag exercise:</strong> Reorder exercises via drag handle</li>
+                    <li class="element-item"><strong>Swipe left on exercise:</strong> Delete exercise from workout</li>
+                    <li class="element-item"><strong>Tap exercise:</strong> Edit exercise details (sets, reps, weight)</li>
+                    <li class="element-item"><strong>Tap "+ Add Exercise":</strong> Open exercise picker / search</li>
+                    <li class="element-item"><strong>Tap AI Suggestion Accept:</strong> Apply AI recommendation</li>
+                    <li class="element-item"><strong>Tap AI Suggestion Dismiss:</strong> Close suggestion card</li>
+                    <li class="element-item"><strong>Tap "Start Workout":</strong> → WorkoutActiveScreen</li>
+                    <li class="element-item"><strong>Back arrow:</strong> Save changes and return to TrainScreen</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">Editing Title</div>
+                        <div class="state-desc">Text field active with keyboard visible</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Green Recovery</div>
+                        <div class="state-desc">Recovery ≥80% shows green indicator</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Yellow Recovery</div>
+                        <div class="state-desc">Recovery 50-79% shows yellow indicator</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Red Recovery</div>
+                        <div class="state-desc">Recovery &lt;50% shows red indicator with warning</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Empty Workout</div>
+                        <div class="state-desc">No exercises added yet, "Add Exercise" button prominent</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.4: WorkoutActiveScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.4 WorkoutActiveScreen</span>
+                    <span class="screen-route">/workout/active</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">Status: 12:34 | HR 156 | Strain 45</div>
+                    <div class="wireframe-element card-item">Current Exercise: "Squat"</div>
+                    <div class="wireframe-element card-item">Set Progress: 3 of 5 • • • • </div>
+                    <div class="wireframe-element input">Weight: 185</div>
+                    <div class="wireframe-element input">Reps: 8</div>
+                    <div class="wireframe-element button">Log Set (or swipe right)</div>
+                    <div class="wireframe-element card-item">Previous: 185 lbs × 8</div>
+                    <div class="wireframe-element card-item">Completed Sets List</div>
+                    <div class="wireframe-element card-item">Rest Timer: HR 142 | Target 120-130</div>
+                    <div class="wireframe-element button">Next Exercise | Finish Workout | + Add</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Mini Status Bar:</strong> Elapsed time | Current HR (live) | Accumulating strain</li>
+                    <li class="element-item"><strong>Current Exercise Header:</strong> Large exercise name. Below: "Set 3 of 5" with progress dots</li>
+                    <li class="element-item"><strong>Set Logger Section:</strong> Large tappable number inputs for Weight and Reps. "Log Set" button (swipe right also works). Shows previous set reference</li>
+                    <li class="element-item"><strong>Completed Sets List:</strong> Scrollable list showing all logged sets from this workout. Each: weight × reps, timestamp. Tap to edit, swipe to delete</li>
+                    <li class="element-item"><strong>Rest Timer Overlay:</strong> <em>Appears after logging a set</em>. Large HR display (live), target HR zone indicator, elapsed rest time, live HR recovery curve graph. "YOU'RE READY" button when HR reaches target</li>
+                    <li class="element-item"><strong>Bottom Controls:</strong> "Next Exercise" button, "Finish Workout" button (highlighted when on last exercise), "+ Add Exercise" button</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap weight field:</strong> Numeric keypad appears, can type or use +/- buttons</li>
+                    <li class="element-item"><strong>Tap reps field:</strong> Numeric keypad appears, can type or use +/- buttons</li>
+                    <li class="element-item"><strong>Tap "Log Set":</strong> Set recorded, rest timer overlay appears</li>
+                    <li class="element-item"><strong>Swipe right:</strong> Log set (alternative to button tap)</li>
+                    <li class="element-item"><strong>Rest timer "YOU'RE READY":</strong> Auto-progresses to next set when tapped</li>
+                    <li class="element-item"><strong>Tap "Skip Rest":</strong> Dismiss rest timer early and proceed</li>
+                    <li class="element-item"><strong>Tap "Next Exercise":</strong> Move to next exercise in template</li>
+                    <li class="element-item"><strong>Tap "Finish Workout":</strong> → PostWorkoutSummaryScreen</li>
+                    <li class="element-item"><strong>Swipe back / left:</strong> Show pause/resume overlay</li>
+                    <li class="element-item"><strong>Tap "+ Add Exercise":</strong> Insert new exercise into current workout</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">Logging Set</div>
+                        <div class="state-desc">Weight and reps inputs visible, logger active</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Resting</div>
+                        <div class="state-desc">Rest timer overlay, live HR display, curve animation</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Ready to Continue</div>
+                        <div class="state-desc">"YOU'RE READY" button prominent, can proceed to next set</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Between Exercises</div>
+                        <div class="state-desc">Transition card shows next exercise preview</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Last Exercise</div>
+                        <div class="state-desc">"Finish Workout" button highlighted in teal</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No Bluetooth</div>
+                        <div class="state-desc">HR shows "--", rest timer uses manual 2:00 countdown</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.5: PostWorkoutSummaryScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.5 PostWorkoutSummaryScreen</span>
+                    <span class="screen-route">/workout/summary</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">🎉 WORKOUT COMPLETE</div>
+                    <div style="text-align: center; margin: 16px 0; padding: 16px; background-color: rgba(255, 59, 92, 0.1); border-radius: 8px;">
+                        <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">Strain Added</div>
+                        <div style="font-size: 32px; color: var(--accent-red);">↗ 23</div>
+                    </div>
+                    <div class="wireframe-element card-item">Summary Grid: Volume | Duration | Avg HR | Peak HR | Cal | Strain</div>
+                    <div class="wireframe-element card-item">PR Badges (if any): "NEW PR: Squat 225 × 5"</div>
+                    <div class="wireframe-element card-item">Exercise Breakdown (expandable)</div>
+                    <div class="wireframe-element card-item">HR Timeline Chart</div>
+                    <div class="wireframe-element card-item">AI Summary Card</div>
+                    <div class="wireframe-element button">Save as Template</div>
+                    <div class="wireframe-element button">Share Workout</div>
+                    <div class="wireframe-element button">Done</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>"WORKOUT COMPLETE" Header:</strong> Large with celebration animation (confetti, glow effects)</li>
+                    <li class="element-item"><strong>Strain Ring Display:</strong> Just the strain portion, showing what this workout added (large, prominent)</li>
+                    <li class="element-item"><strong>Summary Stats Grid:</strong> 2×3 layout showing: Total Volume (lbs), Duration (min), Avg HR (bpm), Peak HR (bpm), Calories Burned, Strain Added</li>
+                    <li class="element-item"><strong>PR Badges:</strong> <em>Only if PRs achieved</em>. Example: "NEW PR: Squat 225 × 5" with celebration styling (gold border, shine effect)</li>
+                    <li class="element-item"><strong>Exercise Breakdown:</strong> Expandable list showing each exercise with: total volume, best set, average RPE (Rate of Perceived Exertion)</li>
+                    <li class="element-item"><strong>HR Timeline Chart:</strong> Small line graph showing HR curve over entire workout with set markers</li>
+                    <li class="element-item"><strong>AI Summary Card:</strong> Generated analysis. Example: "Volume up 8% from last leg day. Squat form getting stronger."</li>
+                    <li class="element-item"><strong>"Save as Template" Button:</strong> Creates reusable template from this workout</li>
+                    <li class="element-item"><strong>"Share Workout" Button:</strong> Share to social / export</li>
+                    <li class="element-item"><strong>"Done" Button:</strong> Returns to HomeScreen (strain ring updated)</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap exercise in breakdown:</strong> Expands to show details of each set</li>
+                    <li class="element-item"><strong>Tap PR badge:</strong> Shows more detail about the personal record</li>
+                    <li class="element-item"><strong>Tap "Save as Template":</strong> Opens dialog to name and save template</li>
+                    <li class="element-item"><strong>Tap "Share Workout":</strong> Share sheet with social options, copy link, export PDF</li>
+                    <li class="element-item"><strong>Tap "Done":</strong> Navigates back to HomeScreen (strain ring now shows updated value)</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">PR Achieved</div>
+                        <div class="state-desc">Gold PR badge visible with celebration animation</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No PRs</div>
+                        <div class="state-desc">PR section hidden, just summary and exercise breakdown</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">High Strain</div>
+                        <div class="state-desc">Strain ring highlighted in red, AI suggests rest days ahead</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Good Balance</div>
+                        <div class="state-desc">Strain ring shows healthy yellow/green, AI is encouraging</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.6: MorningCheckInFlow -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.6 MorningCheckInFlow</span>
+                    <span class="screen-route">/checkin (modal overlay)</span>
+                </div>
+
+                <div class="wireframe">
+                    <div style="opacity: 0.3; padding: 12px; background-color: rgba(0, 0, 0, 0.5); border-radius: 8px; margin-bottom: 12px;">Background blur (HomeScreen)</div>
+                    <div class="wireframe-element card-item">
+                        <strong>Question 1:</strong> "Day 3 — Leg Day today. Confirm?"<br/>
+                        Buttons: [Yes] [Push to Tomorrow] [Skip]
+                    </div>
+                    <div class="wireframe-element card-item">
+                        <strong>Question 2:</strong> "What time?" (shown if Yes)<br/>
+                        Buttons: [Morning] [Afternoon] [Evening]
+                    </div>
+                    <div class="wireframe-element card-item">
+                        <strong>Question 3:</strong> "How are you feeling?"<br/>
+                        Buttons: [Fresh] [Okay] [Tired] [Wrecked]
+                    </div>
+                    <div style="text-align: center; margin-top: 12px;">
+                        <span style="display: inline-block; width: 8px; height: 8px; background: var(--accent-teal); border-radius: 50%; margin: 0 4px;"></span>
+                        <span style="display: inline-block; width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; margin: 0 4px;"></span>
+                        <span style="display: inline-block; width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; margin: 0 4px;"></span>
+                    </div>
+                </div>
+
+                <span class="content-title">Layout Elements</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Dark Overlay:</strong> Semi-transparent dark overlay covers HomeScreen</li>
+                    <li class="element-item"><strong>Modal Card:</strong> Centered card with current question</li>
+                    <li class="element-item"><strong>Question Text:</strong> Large, contextual text that varies based on day type (training vs rest)</li>
+                    <li class="element-item"><strong>Answer Buttons:</strong> Multiple choice options specific to each question</li>
+                    <li class="element-item"><strong>Progress Dots:</strong> At bottom of card showing which question (1, 2, 3)</li>
+                    <li class="element-item"><strong>Auto-dismiss:</strong> Final question auto-dismisses with confirmation message</li>
+                </ul>
+
+                <span class="content-title">Question Flow</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Q1 Variants:</strong> Training day: "Leg Day today. Confirm?" | Rest day: "Rest day planned. Confirm?"</li>
+                    <li class="element-item"><strong>Q1 Answers:</strong> [Yes] [Push to Tomorrow] [Skip] - affects nutrition/recovery recommendations</li>
+                    <li class="element-item"><strong>Q2 Appears if:</strong> User taps [Yes] on training day</li>
+                    <li class="element-item"><strong>Q2 Answers:</strong> [Morning] [Afternoon] [Evening] - affects pre-workout fueling timing</li>
+                    <li class="element-item"><strong>Q3 Always Appears:</strong> After Q1 (or Q2 if training day)</li>
+                    <li class="element-item"><strong>Q3 Answers:</strong> [Fresh] [Okay] [Tired] [Wrecked] - adjusts AI suggestions and recovery protocols</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">Training Day</div>
+                        <div class="state-desc">Q1 about workout, Q2 asks time, Q3 asks feeling</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Rest Day</div>
+                        <div class="state-desc">Q1 about rest day, Q2 skipped, Q3 asks feeling</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Degen Recovery</div>
+                        <div class="state-desc">Q flow modified for aggressive recovery mode</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Already Complete</div>
+                        <div class="state-desc">Card not shown on HomeScreen, hidden until next day</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.7: SleepInsightsScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.7 SleepInsightsScreen</span>
+                    <span class="screen-route">/home/sleep</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">← Back | SLEEP INSIGHTS</div>
+                    <div style="text-align: center; margin: 16px 0; padding: 16px; background-color: rgba(139, 92, 246, 0.1); border-radius: 8px;">
+                        <div style="font-size: 14px; color: var(--text-secondary);">Last Night's Score</div>
+                        <div style="font-size: 48px; color: var(--accent-purple); font-weight: 700;">82%</div>
+                    </div>
+                    <div class="wireframe-element card-item">Sleep Stages Chart: Awake | Light | Deep | REM</div>
+                    <div class="wireframe-element card-item">Key Metrics: Time in Bed | Sleep | Efficiency | HRV | RHR | Resp Rate</div>
+                    <div class="wireframe-element card-item">HRV Trend (7-day chart)</div>
+                    <div class="wireframe-element card-item">Sleep Debt: 2.3 hours | Back to baseline Thursday</div>
+                    <div class="wireframe-element card-item">AI Analysis Card</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Header:</strong> Back arrow, "SLEEP INSIGHTS" label</li>
+                    <li class="element-item"><strong>Last Night's Score:</strong> Large number (0-100) with color coding (purple dominant). Example: "82%"</li>
+                    <li class="element-item"><strong>Sleep Stages Chart:</strong> Horizontal stacked bar showing proportions: Awake (gray), Light (blue), Deep (teal), REM (purple). Time labels along bottom (11pm → 7am)</li>
+                    <li class="element-item"><strong>Key Metrics Grid:</strong> 6 stat pills: Time in Bed (8h 12m), Actual Sleep (7h 18m), Sleep Efficiency (89%), HRV avg (45ms), RHR low (52 bpm), Respiratory Rate (15.2)</li>
+                    <li class="element-item"><strong>HRV Trend:</strong> 7-day line graph showing nightly HRV with baseline reference line. Scrollable last 30 days available</li>
+                    <li class="element-item"><strong>Sleep Debt Status:</strong> Current debt (2.3 hours), trending arrow (up/down), estimation when debt clears</li>
+                    <li class="element-item"><strong>AI Analysis Card:</strong> Generated insight. Example: "Deep sleep 22% below avg. Magnesium ring empty yesterday — likely connected."</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap metric pill:</strong> Expands to show historical trend (7/14/30 days)</li>
+                    <li class="element-item"><strong>Swipe on HRV chart:</strong> Change time range (7 days, 14 days, 30 days, 90 days)</li>
+                    <li class="element-item"><strong>Tap sleep stages chart:</strong> Shows breakdown: exact times and durations for each stage</li>
+                    <li class="element-item"><strong>Pull down on AI analysis:</strong> Expands for full detailed explanation with recommendations</li>
+                    <li class="element-item"><strong>Back arrow:</strong> Return to HomeScreen</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">Excellent Sleep</div>
+                        <div class="state-desc">Score ≥85%, deep sleep ≥25%, all metrics green</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Good Sleep</div>
+                        <div class="state-desc">Score 70-84%, balanced stages, some yellow metrics</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Poor Sleep</div>
+                        <div class="state-desc">Score &lt;70%, fragmented, red alert metrics, AI suggests improvements</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Sleep Debt</div>
+                        <div class="state-desc">Debt accumulating, countdown to recovery shown prominently</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">No Data</div>
+                        <div class="state-desc">"No sleep data yet. Connect your wearable or log manually."</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2.8: SettingsScreen -->
+            <div class="screen-spec">
+                <div class="screen-title">
+                    <span class="screen-name">2.8 SettingsScreen</span>
+                    <span class="screen-route">/settings</span>
+                </div>
+
+                <div class="wireframe">
+                    <div class="wireframe-element header">← Back | SETTINGS</div>
+                    <div class="wireframe-element card-item">Profile: Avatar | Name | Email</div>
+                    <div class="wireframe-element card-item">Wearable Connections: Whoop | Oura | Apple Watch</div>
+                    <div class="wireframe-element card-item">Training Preferences: Rest Timer | Unit | Measurement System</div>
+                    <div class="wireframe-element card-item">Nutrition Preferences: Calorie Goal | Macros | Fasting Protocol</div>
+                    <div class="wireframe-element card-item">AI Settings: LLM Connection | Tone Setting</div>
+                    <div class="wireframe-element card-item">Notifications (enable/disable)</div>
+                    <div class="wireframe-element card-item">About / Version / Support</div>
+                </div>
+
+                <span class="content-title">Layout Elements (top to bottom)</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Header:</strong> Back arrow, "SETTINGS" label</li>
+                    <li class="element-item"><strong>Profile Section:</strong> Avatar (editable), Name (editable), Email display. Tap to edit profile</li>
+                    <li class="element-item"><strong>Wearable Connections:</strong> List of available wearables. Status: Connected / Not Connected. Toggle switches to connect/disconnect</li>
+                    <li class="element-item"><strong>Training Preferences:</strong> Rest timer default (Strength/Hypertrophy/Endurance), Weight unit (lbs/kg), Measurement system</li>
+                    <li class="element-item"><strong>Nutrition Preferences:</strong> Calorie goal (input), Macro split (macro calculator), Fasting protocol dropdown (16:8, 18:6, OMAD, etc.)</li>
+                    <li class="element-item"><strong>AI Settings:</strong> LLM API connection (optional), Tone selector (supportive / brutally honest / balanced)</li>
+                    <li class="element-item"><strong>Notifications:</strong> Toggle switches for: workouts, sleep insights, AI tips, milestones</li>
+                    <li class="element-item"><strong>About:</strong> App version, build number, privacy policy, terms of service, support email</li>
+                </ul>
+
+                <span class="content-title">Interactions</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Tap profile section:</strong> Edit name and avatar</li>
+                    <li class="element-item"><strong>Tap wearable connection:</strong> Open setup flow to connect/disconnect device</li>
+                    <li class="element-item"><strong>Toggle notification switches:</strong> Enable/disable specific notification types</li>
+                    <li class="element-item"><strong>Tap training preferences:</strong> Open selector for rest timer profile</li>
+                    <li class="element-item"><strong>Tap nutrition preferences:</strong> Open macro calculator and fasting protocol selector</li>
+                    <li class="element-item"><strong>Tap AI settings:</strong> Enter LLM API key, select AI tone</li>
+                    <li class="element-item"><strong>Tap support:</strong> Open email/help sheet</li>
+                </ul>
+
+                <span class="content-title">States</span>
+                <div class="states-grid">
+                    <div class="state-card">
+                        <div class="state-label">Wearable Connected</div>
+                        <div class="state-desc">Green indicator, shows last sync time, disconnect option</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Wearable Disconnected</div>
+                        <div class="state-desc">Gray indicator, "Connect" button prominent</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">Editing Profile</div>
+                        <div class="state-desc">Text fields active, keyboard visible, save/cancel buttons</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">AI Connected</div>
+                        <div class="state-desc">LLM API verified, tone selection available</div>
+                    </div>
+                    <div class="state-card">
+                        <div class="state-label">AI Not Configured</div>
+                        <div class="state-desc">Optional message about LLM benefits, setup prompt</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: INTERACTION PATTERNS -->
+        <section class="section">
+            <div class="section-header">
+                <span class="section-label">Section 3</span>
+                <h2 class="section-title">Interaction Patterns</h2>
+            </div>
+
+            <div class="card">
+                <h3>Common Gestures & Actions</h3>
+                <p class="card-subtitle">Standard interaction patterns used consistently across the app</p>
+
+                <div class="interaction-grid">
+                    <div class="interaction-card">
+                        <div class="interaction-name">Tap</div>
+                        <div class="interaction-icon">👆</div>
+                        <div class="interaction-desc"><strong>Primary action.</strong> Activates buttons, opens screens, logs actions (e.g., log set, dismiss card). Briefly highlight on press to confirm input.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Swipe Right</div>
+                        <div class="interaction-icon">→</div>
+                        <div class="interaction-desc"><strong>Complete / Confirm action.</strong> Log set in workout, dismiss notification, submit form. Haptic feedback on completion.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Swipe Left</div>
+                        <div class="interaction-icon">←</div>
+                        <div class="interaction-desc"><strong>Delete / Remove.</strong> Delete exercise from template, remove workout from list, dismiss card. Show undo option briefly.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Pull Down</div>
+                        <div class="interaction-icon">↓</div>
+                        <div class="interaction-desc"><strong>Expand for details.</strong> Every metric card can be pulled down for deep insights. Smooth accordion animation.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Long Press</div>
+                        <div class="interaction-icon">◆</div>
+                        <div class="interaction-desc"><strong>Edit mode.</strong> Long press template or exercise for edit/delete options. Haptic feedback signals activation.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Drag</div>
+                        <div class="interaction-icon">≡</div>
+                        <div class="interaction-desc"><strong>Reorder elements.</strong> Drag exercises in template via drag handle on left. Visual feedback with opacity change during drag.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Pull to Refresh</div>
+                        <div class="interaction-icon">🔄</div>
+                        <div class="interaction-desc"><strong>Refresh data.</strong> Pull down from top of scrollable list to refresh workouts, metrics, wearable data. Spinner animation.</div>
+                    </div>
+
+                    <div class="interaction-card">
+                        <div class="interaction-name">Haptic Feedback</div>
+                        <div class="interaction-icon">〰</div>
+                        <div class="interaction-desc"><strong>Tactile confirmation.</strong> Light haptic on tap, medium on log set, strong on PR achievement. Always optional (can be disabled in settings).</div>
+                    </div>
+                </div>
+
+                <span class="content-title">Animation Guidelines</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Transitions:</strong> 300ms spring animation (tension: 0.8, friction: 0.6) for all screen transitions and modal opens</li>
+                    <li class="element-item"><strong>Card Interactions:</strong> Expand/collapse animations 200ms, smooth height adjustment</li>
+                    <li class="element-item"><strong>Loading States:</strong> Skeleton cards shimmer, loading spinners use teal accent color</li>
+                    <li class="element-item"><strong>Error States:</strong> Red pulse animation on error message appearance, shake animation for invalid input</li>
+                    <li class="element-item"><strong>Success States:</strong> Celebration animation on Perfect Day (confetti, ring glow), scale-up + bounce on PR achievement</li>
+                    <li class="element-item"><strong>Micro-interactions:</strong> Button color shift on press (0.1s), text field focus glow (box-shadow expand 0.2s)</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- SECTION 4: EMPTY / ERROR STATES -->
+        <section class="section">
+            <div class="section-header">
+                <span class="section-label">Section 4</span>
+                <h2 class="section-title">Empty & Error States</h2>
+            </div>
+
+            <div class="card">
+                <h3>Default States for Every Screen</h3>
+                <p class="card-subtitle">How screens appear when there's no data, errors occur, or loading</p>
+
+                <div class="empty-states-grid">
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">HomeScreen</div>
+                        <div class="empty-state-desc"><strong>No Wearable:</strong> "Connect your wearable to unlock recovery insights" with setup button. Rings show "--"</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">HomeScreen</div>
+                        <div class="empty-state-desc"><strong>No Workouts Planned:</strong> Strain ring empty. Training card: "Plan your first workout" with + button</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">HomeScreen</div>
+                        <div class="empty-state-desc"><strong>No Sleep Data:</strong> Recovery ring shows "Connect device" prompt. Sleep metric shows "--"</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">TrainScreen</div>
+                        <div class="empty-state-desc"><strong>No Templates:</strong> "Create your first template" prompt with + button. Skeleton cards hidden</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">TrainScreen</div>
+                        <div class="empty-state-desc"><strong>No History:</strong> "Complete your first workout to see history" placeholder. Recent workouts section hidden</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">SleepInsightsScreen</div>
+                        <div class="empty-state-desc"><strong>No Data:</strong> Large placeholder "No sleep data yet. Connect your wearable or log manually." All metrics show "--"</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">WorkoutPreviewScreen</div>
+                        <div class="empty-state-desc"><strong>Empty Workout:</strong> Exercise list empty. "Add Exercise" button large and prominent. Start button disabled</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">Network Error</div>
+                        <div class="empty-state-desc"><strong>All Screens:</strong> Red error banner at top: "Connection lost. Retrying..." with retry button. App continues to work offline</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">Loading State</div>
+                        <div class="empty-state-desc"><strong>All Data Screens:</strong> Skeleton cards shimmer in place. Text shows pulse animation. No content shows until loaded</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">Timeout Error</div>
+                        <div class="empty-state-desc"><strong>API Calls:</strong> After 10 seconds: "Taking longer than usual... Check your connection" with manual retry button</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">Validation Error</div>
+                        <div class="empty-state-desc"><strong>Form Input:</strong> Red border on field, error text below: "Invalid input" or specific error. Field refocuses</div>
+                    </div>
+
+                    <div class="empty-state-card">
+                        <div class="empty-state-label">Invalid Wearable</div>
+                        <div class="empty-state-desc"><strong>SettingsScreen:</strong> "Connection failed. Try reconnecting your device." Red indicator, disconnect button visible</div>
+                    </div>
+                </div>
+
+                <span class="content-title">General Error Handling</span>
+                <ul class="element-list">
+                    <li class="element-item"><strong>Network Errors:</strong> Red banner at top with "Retry" button. App caches last known state and continues in offline mode</li>
+                    <li class="element-item"><strong>Validation Errors:</strong> Red field border, error message below input. Field auto-focuses for correction</li>
+                    <li class="element-item"><strong>API Timeouts:</strong> Show after 10 seconds: "This is taking longer... Retry?" Optional background retry</li>
+                    <li class="element-item"><strong>Auth Errors:</strong> Redirect to login/reconnect. Clear notification of what needs to be fixed</li>
+                    <li class="element-item"><strong>Data Sync Errors:</strong> Non-blocking notification: "Syncing in background..." Yellow indicator in nav</li>
+                    <li class="element-item"><strong>Missing Permissions:</strong> Clear prompt: "App needs [permission] to access [data]." Link to settings</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>App X Screen Map — Phase 1 — V1 — February 2026</p>
+            <p style="margin-top: 8px; font-size: 11px;">For questions or clarifications, reference the section and screen numbers (e.g., "2.4 WorkoutActiveScreen")</p>
+        </footer>
+    </div>
+</body>
+</html>

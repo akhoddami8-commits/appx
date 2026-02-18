@@ -1,0 +1,12 @@
+{
+  "name": "appx-complete-package",
+  "version": "1.0.0",
+  "description": "App X — Wearable Companion App Design System & Cursor Handoff",
+  "scripts": {
+    "ev": "npx serve . -p 3000 -s",
+    "dev": "npx serve . -p 3000 -s"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}
