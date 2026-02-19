@@ -1,5 +1,6 @@
-[project]
-id = "qklmkjmtdgkvdxbcoeyn"
+[api]
+enabled = true
+port = 54321
 
-[functions]
-verify_jwt = false
+[db]
+port = 54322
