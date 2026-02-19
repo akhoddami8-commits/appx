@@ -58,11 +58,11 @@ const recoverySlice = createSlice({
   initialState,
   reducers: {
     addStrain(state, action: PayloadAction<number>) {
-      // Optimistic: update immediately, track delta for reconciliation
       state.pendingStrainDelta += action.payload
       state.perfectDay.strain.current = Math.min(state.perfectDay.strain.current + action.payload, 100)
       state.perfectDay.strain.percentage = state.perfectDay.strain.current
       state.perfectDay.strain.isClosed = state.perfectDay.strain.current >= state.perfectDay.strain.target
+      state.recovery.previousDayStrain = Math.min(21, (state.recovery.previousDayStrain || 0) + action.payload)
       updatePerfectDay(state.perfectDay)
     },
     reconcileStrain(state, action: PayloadAction<number>) {

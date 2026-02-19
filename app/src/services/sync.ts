@@ -289,6 +289,33 @@ export async function savePerfectDay(userId: string, perfectDay: PerfectDayState
   }
 }
 
+/* ── Programs ── */
+
+export async function saveProgram(userId: string, program: any) {
+  if (!supabase) return
+  try {
+    await supabase.from('programs').upsert({
+      id: program.id,
+      user_id: userId,
+      data: program,
+    })
+  } catch (err) {
+    console.warn('[Sync] saveProgram failed:', err)
+  }
+}
+
+export async function loadPrograms(userId: string): Promise<any[] | null> {
+  if (!supabase) return null
+  try {
+    const { data } = await supabase.from('programs').select('*').eq('user_id', userId)
+    if (!data || data.length === 0) return null
+    return data.map(row => row.data)
+  } catch (err) {
+    console.warn('[Sync] loadPrograms failed:', err)
+    return null
+  }
+}
+
 /* ═══════════════════════════════════════════════════════
    Community Sync
    ═══════════════════════════════════════════════════════ */
@@ -413,6 +440,33 @@ export async function sendGroupMessage(userId: string, groupId: string, text: st
     return data
   } catch (err) {
     console.warn('[Sync] sendMessage failed:', err)
+    return null
+  }
+}
+
+export async function createChallengeInDB(
+  userId: string, groupId: string, name: string, description: string,
+  iconEmoji: string, metric: string, aggregation: string, startDate: string, endDate: string,
+) {
+  if (!supabase) return null
+  try {
+    const { data: challenge, error } = await supabase
+      .from('challenges').insert({
+        group_id: groupId, name, description, icon_emoji: iconEmoji,
+        metric, aggregation, start_date: startDate, end_date: endDate, created_by: userId,
+      }).select().single()
+    if (error || !challenge) throw error || new Error('No challenge returned')
+
+    // Add all group members as participants
+    const { data: members } = await supabase.from('group_members').select('user_id').eq('group_id', groupId)
+    if (members && members.length > 0) {
+      await supabase.from('challenge_participants').insert(
+        members.map(m => ({ challenge_id: challenge.id, user_id: m.user_id }))
+      )
+    }
+    return challenge
+  } catch (err) {
+    console.warn('[Sync] createChallenge failed:', err)
     return null
   }
 }

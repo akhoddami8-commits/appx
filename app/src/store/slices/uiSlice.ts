@@ -51,6 +51,7 @@ const uiSlice = createSlice({
       state.morningCheckIn.isCompleted = true
       state.morningCheckIn.completedAt = new Date().toISOString()
       state.showCheckInModal = false
+      // Recovery impact is handled in useSync via a listener on morningCheckIn changes
     },
     updateDisplayName(state, action: PayloadAction<string>) {
       state.userProfile.displayName = action.payload

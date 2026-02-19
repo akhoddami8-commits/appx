@@ -1,7 +1,15 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { Workout, WorkoutTemplate, WorkoutExercise, Exercise, PersonalRecord } from '../../types'
-import { exercises as exerciseLib } from '../../data/mockData'
+import { EXERCISE_LIBRARY } from '../../data/exerciseLibrary'
 import { chatCompletion, isAIAvailable } from '../../services/ai'
+
+const exerciseLib: Exercise[] = EXERCISE_LIBRARY.map(e => ({
+  id: e.id,
+  name: e.name,
+  category: e.category,
+  muscleGroups: [...e.primary_muscles, ...e.secondary_muscles],
+  equipment: e.equipment,
+}))
 
 interface WorkoutState {
   activeWorkout: Workout | null
@@ -422,10 +430,14 @@ const workoutSlice = createSlice({
       templates?: WorkoutTemplate[]
       recentWorkouts?: Workout[]
       exercises?: Exercise[]
+      customSplit?: string[]
+      dayAssignments?: Record<number, { programId: string; programDayId: string; dayName: string }>
     }>) {
       if (action.payload.templates) state.templates = action.payload.templates
       if (action.payload.recentWorkouts) state.recentWorkouts = action.payload.recentWorkouts
       if (action.payload.exercises) state.exercises = action.payload.exercises
+      if (action.payload.customSplit) state.customSplit = action.payload.customSplit
+      if (action.payload.dayAssignments) state.dayAssignments = action.payload.dayAssignments
     },
   },
 })

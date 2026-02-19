@@ -468,7 +468,9 @@ function MicrosSupplements() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 6 }}>
             {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => {
-              const hit = i < 5 // Mock: first 5 days hit target
+              const today = new Date().getDay()
+              const adjustedDay = i === 0 ? 1 : i // M=1, T=2...
+              const hit = adjustedDay <= (today === 0 ? 7 : today) && n.caloriesEaten > 0
               return (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <div style={{

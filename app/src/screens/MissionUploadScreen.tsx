@@ -5,51 +5,37 @@ import { setMission, type Mission } from '../store/slices/missionSlice'
 
 const formatPills = ['.xlsx', '.csv', '.pdf']
 
-/* ═══ Mock parsed plan ═══ */
-const mockPhases = [
-  {
-    name: 'Base Phase',
-    weeks: 'Weeks 1–5',
-    targets: [
-      { label: 'Weekly Volume: 25–30 mi', color: '#E5383B' },
-      { label: 'Long Run: 10–14 mi', color: '#E5383B' },
-      { label: 'Easy Pace: 9:00–9:30/mi', color: '#F59E0B' },
+function generatePhases(totalWeeks: number) {
+  const base = Math.ceil(totalWeeks * 0.35)
+  const build = Math.ceil(totalWeeks * 0.3)
+  const peak = Math.ceil(totalWeeks * 0.2)
+  const taper = Math.max(1, totalWeeks - base - build - peak)
+  let w = 1
+  const phases = [
+    { name: 'Foundation', weeks: `Weeks ${w}–${w + base - 1}`, targets: [
+      { label: 'Build consistency · 3-4 sessions/wk', color: '#E5383B' },
       { label: 'Sleep: 7.5h+', color: '#8B5CF6' },
-    ],
-  },
-  {
-    name: 'Build Phase',
-    weeks: 'Weeks 6–10',
-    targets: [
-      { label: 'Weekly Volume: 32–40 mi', color: '#E5383B' },
-      { label: 'Tempo Run: 5–6 mi', color: '#E5383B' },
-      { label: 'Intervals: 6×800m', color: '#F59E0B' },
-      { label: 'Nutrition: 2,200 cal/day', color: '#22C55E' },
+    ]},
+    { name: 'Build', weeks: `Weeks ${(w += base)}–${w + build - 1}`, targets: [
+      { label: 'Increase intensity · Add quality sessions', color: '#E5383B' },
+      { label: 'Nutrition: hit macro targets', color: '#22C55E' },
       { label: 'Sleep: 8h+', color: '#8B5CF6' },
-    ],
-  },
-  {
-    name: 'Peak Phase',
-    weeks: 'Weeks 11–14',
-    targets: [
-      { label: 'Weekly Volume: 40–45 mi', color: '#E5383B' },
-      { label: 'Long Run: 18–20 mi', color: '#E5383B' },
-      { label: 'Race Pace Work: 3–4 mi', color: '#F59E0B' },
-      { label: 'Sleep: 8h+ critical', color: '#8B5CF6' },
-    ],
-  },
-  {
-    name: 'Taper',
-    weeks: 'Weeks 15–16',
-    targets: [
-      { label: 'Weekly Volume: 20–25 mi', color: '#E5383B' },
-      { label: 'Easy runs only', color: '#E5383B' },
-      { label: 'Carb loading: +300 cal', color: '#22C55E' },
-    ],
-  },
-]
+    ]},
+    { name: 'Peak', weeks: `Weeks ${(w += build)}–${w + peak - 1}`, targets: [
+      { label: 'Max intensity · Test limits', color: '#E5383B' },
+      { label: 'Recovery focus', color: '#F59E0B' },
+    ]},
+    { name: 'Taper', weeks: `Weeks ${(w += peak)}–${w + taper - 1}`, targets: [
+      { label: 'Reduce volume · Stay sharp', color: '#E5383B' },
+      { label: 'Extra sleep + nutrition', color: '#22C55E' },
+    ]},
+  ]
+  return phases
+}
 
-const aiAssessment = `Your coach's plan is a <strong>16-week marathon build</strong> with classic periodization. Volume ramps from <strong style="color:#22C55E">25 mi/wk</strong> to a peak of <strong style="color:#E5383B">45 mi/wk</strong> in Week 13. The plan includes <strong style="color:#F59E0B">2 quality sessions/week</strong> (tempo + intervals) during the Build phase. AI will auto-add <strong style="color:#8B5CF6">sleep targets</strong> during high-volume weeks and <strong style="color:#22C55E">nutrition adjustments</strong> based on your caloric expenditure. This plan is realistic for your current weekly volume.`
+const defaultPhases = generatePhases(16)
+
+const aiAssessment = `Your plan has been analyzed. AI will auto-adjust <strong style="color:#8B5CF6">sleep targets</strong> during high-intensity weeks and <strong style="color:#22C55E">nutrition</strong> based on your expenditure.`
 
 export default function MissionUploadScreen() {
   const navigate = useNavigate()
@@ -79,7 +65,7 @@ export default function MissionUploadScreen() {
     const targetDate = new Date(now)
     targetDate.setDate(targetDate.getDate() + 16 * 7)
 
-    const subGoals = mockPhases.flatMap((phase, pi) =>
+    const subGoals = defaultPhases.flatMap((phase, pi) =>
       phase.targets.map((t, ti) => ({
         id: `sg-${pi}-${ti}`,
         category: (t.color === '#22C55E' ? 'nutrition'
@@ -96,7 +82,7 @@ export default function MissionUploadScreen() {
       }))
     )
 
-    const phaseSummary = mockPhases
+    const phaseSummary = defaultPhases
       .map(p => `<strong>${p.name}</strong> (${p.weeks}): ${p.targets.map(t => t.label).join(', ')}`)
       .join('<br/>')
 
@@ -203,7 +189,7 @@ export default function MissionUploadScreen() {
         </div>
 
         {/* Phase cards */}
-        {mockPhases.map((phase, i) => (
+        {defaultPhases.map((phase, i) => (
           <div key={i} style={{
             background: '#0C0C0C', border: '1px solid #1A1A1A', borderRadius: 14,
             padding: 16, marginBottom: 8,

@@ -272,8 +272,34 @@ export default function TrainScreen() {
 
   if (!hydrated) return <LoadingSkeleton />
 
+  const hasNoData = templates.length === 0 && recentWorkouts.length === 0
+
   return (
     <div style={{ paddingBottom: 80, position: 'relative', animation: 'pageFadeIn 0.35s ease-out' }}>
+      {/* Empty state for new users */}
+      {hasNoData && (
+        <div style={{
+          background: 'rgba(255,255,255,0.02)', borderRadius: 16,
+          border: '1px solid rgba(255,255,255,0.04)', padding: 24, marginBottom: 20, textAlign: 'center',
+        }}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>💪</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: '#FFF', marginBottom: 6 }}>Start Your First Workout</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', lineHeight: 1.5, marginBottom: 16 }}>
+            Tap the + button below to begin a blank workout, pick a template, or build a program.
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <button type="button" onClick={() => navigate('/workout/blank')} style={{
+              padding: '10px 20px', borderRadius: 12, border: 'none', cursor: 'pointer',
+              background: '#FFF', color: '#000', fontSize: 13, fontWeight: 600,
+            }}>Quick Workout</button>
+            <button type="button" onClick={() => navigate('/programs')} style={{
+              padding: '10px 20px', borderRadius: 12, border: 'none', cursor: 'pointer',
+              background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600,
+            }}>Browse Programs</button>
+          </div>
+        </div>
+      )}
+
       {/* Animations */}
       <style>{`
         @keyframes heroGlow {
@@ -370,7 +396,7 @@ export default function TrainScreen() {
               { icon: '▶', iconBg: 'rgba(34,197,94,0.1)', iconColor: '#22C55E', title: 'Start Activity', sub: 'Begin a new workout now', route: '/activity/start' },
               { icon: '📋', iconBg: 'rgba(229,56,59,0.1)', iconColor: '#E5383B', title: 'My Programs', sub: 'Build and manage workout programs', route: '/programs' },
               { icon: '⏱', iconBg: 'rgba(139,92,246,0.1)', iconColor: '#8B5CF6', title: 'Log Past Activity', sub: 'Add a workout you already did', route: '/train/log' },
-              { icon: '📅', iconBg: 'rgba(255,255,255,0.05)', iconColor: '#888888', title: 'Import from Wearable', sub: 'Sync unlogged activities from your device', route: '' },
+              { icon: '📅', iconBg: 'rgba(255,255,255,0.05)', iconColor: '#888888', title: 'Import from Wearable', sub: 'Sync unlogged activities from your device', route: '/settings' },
             ].map(a => (
               <div key={a.title} onClick={() => { setShowFAB(false); if (a.route) navigate(a.route) }} style={{
                 ...C, padding: 18, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer',

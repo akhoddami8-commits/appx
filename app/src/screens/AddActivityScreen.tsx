@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { disciplineProfiles } from '../data/mockData'
+import { disciplineProfiles } from '../data/referenceData'
 
 export default function AddActivityScreen() {
   const navigate = useNavigate()

@@ -53,6 +53,24 @@ export default function MyProgramsScreen() {
       </header>
 
       <div style={styles.body}>
+        {/* ── Empty state ── */}
+        {programs.length === 0 && (
+          <div style={{
+            background: 'rgba(255,255,255,0.02)', borderRadius: 16,
+            border: '1px solid rgba(255,255,255,0.04)', padding: 24, textAlign: 'center', marginBottom: 20,
+          }}>
+            <div style={{ fontSize: 28, marginBottom: 10 }}>📋</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: '#FFF', marginBottom: 6 }}>Create Your First Program</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5, marginBottom: 14 }}>
+              Build a custom workout rotation or start from a template below.
+            </div>
+            <button type="button" onClick={handleCreateNew} style={{
+              padding: '10px 24px', borderRadius: 12, border: 'none', cursor: 'pointer',
+              background: '#FFF', color: '#000', fontSize: 13, fontWeight: 600,
+            }}>Create Program</button>
+          </div>
+        )}
+
         {/* ── Active Program Card ─────────────────────────── */}
         {activeProgram && (
           <div

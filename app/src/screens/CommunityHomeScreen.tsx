@@ -13,10 +13,39 @@ export default function CommunityHomeScreen() {
   const feed = useAppSelector(s => s.community.activityFeed)
   const bodyScore = useAppSelector(s => s.recovery.bodyScore)
 
+  const displayName = useAppSelector(s => s.ui.userProfile?.displayName ?? 'You')
   const you = groups[0]?.members.find(m => m.id === uid)
   const yourDayScore = you?.dayScore ?? bodyScore
 
   if (!hydrated) return <LoadingSkeleton />
+
+  if (groups.length === 0) {
+    return (
+      <div style={{ paddingBottom: 24, animation: 'pageFadeIn 0.35s ease-out' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.5, color: '#FFF', margin: '0 0 24px' }}>Community</h1>
+        <div style={{
+          background: 'rgba(255,255,255,0.02)', borderRadius: 16,
+          border: '1px solid rgba(255,255,255,0.04)', padding: 32, textAlign: 'center',
+        }}>
+          <div style={{ fontSize: 40, marginBottom: 16 }}>👥</div>
+          <div style={{ fontSize: 17, fontWeight: 600, color: '#FFF', marginBottom: 8 }}>Create or Join a Crew</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', lineHeight: 1.5, marginBottom: 20, maxWidth: 280, margin: '0 auto 20px' }}>
+            Compete with friends across any wearable. Create a group or join one with an invite code.
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <button type="button" onClick={() => navigate('/crew/new/group')} style={{
+              padding: '12px 24px', borderRadius: 14, border: 'none', cursor: 'pointer',
+              background: '#FFF', color: '#000', fontSize: 14, fontWeight: 600,
+            }}>Create Group</button>
+            <button type="button" onClick={() => navigate('/crew/new')} style={{
+              padding: '12px 24px', borderRadius: 14, border: 'none', cursor: 'pointer',
+              background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', fontSize: 14, fontWeight: 600,
+            }}>Join with Code</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ paddingBottom: 24, animation: 'pageFadeIn 0.35s ease-out' }}>
@@ -43,9 +72,9 @@ export default function CommunityHomeScreen() {
           border: '1.5px solid rgba(255,255,255,0.1)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 20, fontWeight: 700, color: 'rgba(255,255,255,0.7)',
-        }}>R</div>
+        }}>{(displayName || 'U')[0].toUpperCase()}</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>Rali</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>{displayName || 'You'}</div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'rgba(255,255,255,0.25)' }}>
             {you?.wearableDevice ?? 'Whoop 4.0'} · {groups.length} group{groups.length !== 1 ? 's' : ''}
           </div>

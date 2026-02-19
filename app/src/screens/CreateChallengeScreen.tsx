@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
 import { createChallenge } from '../store/slices/communitySlice'
 import type { Challenge } from '../store/slices/communitySlice'
+import { useAuth } from '../contexts/AuthContext'
+import { createChallengeInDB } from '../services/sync'
+import { isSupabaseAvailable } from '../services/supabase'
 
 const METRICS = ['day_score', 'protein', 'calories', 'workouts']
 const AGGREGATIONS = ['sum', 'average']
@@ -16,35 +19,44 @@ const DURATIONS = [
 export default function CreateChallengeScreen() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
+  const { user } = useAuth()
   const groups = useAppSelector(s => s.community.groups)
   const [selectedGroup, setSelectedGroup] = useState(groups[0]?.id ?? '')
+  const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [metric, setMetric] = useState('day_score')
   const [aggregation, setAggregation] = useState('sum')
   const [duration, setDuration] = useState(7)
 
-  const handleCreate = () => {
-    if (!name.trim() || !selectedGroup) return
+  const handleCreate = async () => {
+    if (!name.trim() || !selectedGroup || creating) return
+    setCreating(true)
     const group = groups.find(g => g.id === selectedGroup)
     const start = new Date()
     const end = new Date(start.getTime() + duration * 86400000)
+    const desc = `${aggregation === 'sum' ? 'Total' : 'Average'} ${metric.replace('_', ' ')} over ${duration} days`
+    const startStr = start.toISOString().split('T')[0]
+    const endStr = end.toISOString().split('T')[0]
+
+    let challengeId = `ch-${Date.now()}`
+    if (isSupabaseAvailable() && user) {
+      const dbCh = await createChallengeInDB(
+        user.id, selectedGroup, name.trim(), desc, '🏆', metric, aggregation, startStr, endStr,
+      )
+      if (dbCh) challengeId = dbCh.id
+    }
+
     const ch: Challenge = {
-      id: `ch-${Date.now()}`,
-      groupId: selectedGroup,
-      groupName: group?.name ?? '',
-      name: name.trim(),
-      description: `${aggregation === 'sum' ? 'Total' : 'Average'} ${metric.replace('_', ' ')} over ${duration} days`,
-      iconEmoji: '🏆',
-      metric,
-      aggregation,
-      startDate: start.toISOString().split('T')[0],
-      endDate: end.toISOString().split('T')[0],
+      id: challengeId, groupId: selectedGroup, groupName: group?.name ?? '',
+      name: name.trim(), description: desc, iconEmoji: '🏆', metric, aggregation,
+      startDate: startStr, endDate: endStr,
       participants: (group?.members ?? []).map(m => ({
         userId: m.id, displayName: m.displayName, wearableDevice: m.wearableDevice,
         currentValue: 0, dailyAverage: 0,
       })),
     }
     dispatch(createChallenge(ch))
+    setCreating(false)
     navigate('/crew')
   }
 

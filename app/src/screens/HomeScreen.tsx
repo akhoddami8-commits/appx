@@ -82,6 +82,36 @@ export default function HomeScreen() {
         {/* Body Score */}
         <BodyScoreSection bodyScore={bodyScore} scoreMessage={scoreMessage} isPerfectDay={isPerfectDay} boxes={boxes} tod={tod} />
 
+        {/* Getting Started card for new users */}
+        {bodyScore === 0 && (
+          <div style={{
+            background: 'rgba(255,255,255,0.02)', borderRadius: 16,
+            border: '1px solid rgba(255,255,255,0.04)', padding: 20, marginBottom: 16,
+          }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: '#FFF', marginBottom: 12 }}>Get Started</div>
+            {[
+              { label: 'Complete your check-in', route: '', done: false },
+              { label: 'Log your first workout', route: '/train', done: false },
+              { label: 'Scan your first meal', route: '/fuel/scan', done: false },
+            ].map((step, i) => (
+              <div key={i} onClick={() => step.route && navigate(step.route)} style={{
+                display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
+                borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.03)' : 'none',
+                cursor: step.route ? 'pointer' : 'default',
+              }}>
+                <div style={{
+                  width: 20, height: 20, borderRadius: '50%',
+                  border: '1.5px solid rgba(255,255,255,0.15)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 10, color: 'rgba(255,255,255,0.3)',
+                }}>{i + 1}</div>
+                <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{step.label}</span>
+                {step.route && <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.15)' }}>→</span>}
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Morning Check-In (conditional) */}
         {tod === 'morning' && <MorningCheckInCard />}
 

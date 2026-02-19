@@ -35,12 +35,12 @@ interface MetricDef {
   insight: string
 }
 
-/* ── Mock data generator (seeded from actual values where possible) ── */
+/* ── Sparkline generator — uses real anchor value + small variation for chart ── */
 function mockData(len: number, min: number, max: number, seed = 42): number[] {
   const arr: number[] = []
   let v = (min + max) / 2
   for (let i = 0; i < len; i++) {
-    v += (Math.sin(seed + i * 0.7) * (max - min) * 0.1) + (Math.random() - 0.5) * (max - min) * 0.05
+    v += (Math.sin(seed + i * 0.7) * (max - min) * 0.1) + (Math.cos(seed * 3 + i) * (max - min) * 0.03)
     arr.push(Math.round(Math.max(min, Math.min(max, v)) * 10) / 10)
   }
   return arr

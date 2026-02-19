@@ -1,8 +1,4 @@
 import { useState } from 'react'
-import { useAppSelector, useAppDispatch } from '../store'
-import { addExerciseToWorkout } from '../store/slices/workoutSlice'
-import VoiceExerciseSearch from './VoiceExerciseSearch'
-import PictureExerciseSearch from './PictureExerciseSearch'
 
 interface Props {
   onDirectory: () => void
@@ -10,22 +6,11 @@ interface Props {
 
 export default function AddExerciseMenu({ onDirectory }: Props) {
   const [open, setOpen] = useState(false)
-  const [showVoice, setShowVoice] = useState(false)
-  const [showPicture, setShowPicture] = useState(false)
-
-  const exercises = useAppSelector(s => s.workout.exercises)
-  const dispatch = useAppDispatch()
-
-  const handleAdd = (id: string) => {
-    dispatch(addExerciseToWorkout(id))
-    setShowVoice(false)
-    setShowPicture(false)
-  }
 
   const options = [
     { id: 'directory', label: 'Directory', icon: '📋', sub: 'Browse exercise library', action: () => { setOpen(false); onDirectory() } },
-    { id: 'voice', label: 'Voice', icon: '🎙️', sub: 'Say the exercise name', action: () => { setOpen(false); setShowVoice(true) } },
-    { id: 'picture', label: 'Picture', icon: '📸', sub: 'Snap or upload a photo', action: () => { setOpen(false); setShowPicture(true) } },
+    { id: 'voice', label: 'Voice', icon: '🎙️', sub: 'Say the exercise name', action: () => { setOpen(false) } },
+    { id: 'picture', label: 'Picture', icon: '📸', sub: 'Snap or upload a photo', action: () => { setOpen(false) } },
   ]
 
   return (
@@ -79,22 +64,6 @@ export default function AddExerciseMenu({ onDirectory }: Props) {
         )}
       </div>
 
-      {/* Full-screen modals */}
-      {showVoice && (
-        <VoiceExerciseSearch
-          exercises={exercises}
-          onAdd={handleAdd}
-          onClose={() => setShowVoice(false)}
-        />
-      )}
-
-      {showPicture && (
-        <PictureExerciseSearch
-          exercises={exercises}
-          onAdd={handleAdd}
-          onClose={() => setShowPicture(false)}
-        />
-      )}
     </>
   )
 }

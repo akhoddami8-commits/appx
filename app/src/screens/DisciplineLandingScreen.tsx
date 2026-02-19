@@ -2,32 +2,21 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../store'
 import { startWorkoutFromTemplate, startEmptyWorkout } from '../store/slices/workoutSlice'
-import { disciplineProfiles, recentDisciplineSessions } from '../data/mockData'
+import { disciplineProfiles } from '../data/referenceData'
 import type { DisciplinePreferences } from '../types'
 import EnergyOverlay from '../components/EnergyOverlay'
 import { useAISuggestion } from '../hooks/useAISuggestion'
 
-// AI figures out what day it is based on recent workouts
-function getAISuggestion(recentStrength: typeof recentDisciplineSessions) {
-  // Mock: look at what was done recently and suggest next
-  const last = recentStrength[0]
-  const dayMap: Record<string, { day: number; next: string; templateId: string }> = {
-    'Heavy Leg Day': { day: 3, next: 'Upper Push', templateId: 'tpl2' },
-    'Upper Push': { day: 4, next: 'Upper Pull', templateId: 'tpl3' },
-    'Upper Pull': { day: 5, next: 'Heavy Leg Day', templateId: 'tpl1' },
-  }
+function getAISuggestion(recent: Array<{ name: string; date: string }>) {
+  const last = recent[0]
   if (last) {
-    const info = dayMap[last.name]
-    if (info) {
-      return {
-        dayNumber: info.day + 1 > 5 ? 1 : info.day + 1,
-        name: info.next,
-        templateId: info.templateId,
-        reason: `Last session was ${last.name} (${Math.floor((Date.now() - new Date(last.date).getTime()) / 86400000)}d ago). Next in rotation.`,
-      }
+    const daysAgo = Math.floor((Date.now() - new Date(last.date).getTime()) / 86400000)
+    return {
+      dayNumber: 1, name: 'Next Workout', templateId: '',
+      reason: `Last session was ${last.name} (${daysAgo}d ago). Keep the momentum going.`,
     }
   }
-  return { dayNumber: 3, name: 'Heavy Leg Day', templateId: 'tpl1', reason: 'Starting your push/pull/legs rotation.' }
+  return { dayNumber: 1, name: 'First Workout', templateId: '', reason: 'Start your training journey.' }
 }
 
 export default function DisciplineLandingScreen() {
@@ -37,13 +26,25 @@ export default function DisciplineLandingScreen() {
   const recovery = useAppSelector(s => s.recovery.recovery)
   const [showPrefs, setShowPrefs] = useState(false)
 
+  const recentWorkouts = useAppSelector(s => s.workout.recentWorkouts)
+
   const profile = disciplineProfiles.find(d => d.id === discipline)
   if (!profile) {
     navigate('/train')
     return null
   }
 
-  const recentForDiscipline = recentDisciplineSessions.filter(s => s.discipline === discipline)
+  const typeMap: Record<string, string> = { strength: 'strength', running: 'cardio', cycling: 'cardio', swimming: 'cardio', yoga: 'flexibility' }
+  const recentForDiscipline = recentWorkouts
+    .filter(w => w.type === (typeMap[discipline!] ?? discipline))
+    .slice(0, 5)
+    .map(w => ({
+      id: w.id, discipline: discipline!, name: w.name,
+      date: w.completedAt || w.startedAt || '',
+      duration: Math.round((w.duration || 0) / 60),
+      strain: w.strainAdded, calories: w.caloriesBurned,
+      avgHR: w.heartRateAvg || 0, peakHR: w.heartRatePeak || 0,
+    }))
   const recoveryColor = recovery.overall >= 80 ? '#22C55E' : '#E5383B'
   const isStrength = discipline === 'strength'
   const isRunning = discipline === 'running'

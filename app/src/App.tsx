@@ -1,63 +1,85 @@
+import { useState, lazy, Suspense } from 'react'
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { ActivityPulseProvider } from './contexts/ActivityPulse'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
-import HomeScreen from './screens/HomeScreen'
-import TrainScreen from './screens/TrainScreen'
-import FuelScreen from './screens/FuelScreen'
-import SettingsScreen from './screens/SettingsScreen'
-import DisciplineLandingScreen from './screens/DisciplineLandingScreen'
-import WorkoutPreviewScreen from './screens/WorkoutPreviewScreen'
-import WorkoutActiveScreen from './screens/WorkoutActiveScreen'
-import RunningActiveScreen from './screens/RunningActiveScreen'
-import CyclingActiveScreen from './screens/CyclingActiveScreen'
-import BlankWorkoutScreen from './screens/BlankWorkoutScreen'
-import WarmupScreen from './screens/WarmupScreen'
-import PostWorkoutSummaryScreen from './screens/PostWorkoutSummaryScreen'
-import SleepInsightsScreen from './screens/SleepInsightsScreen'
-import VitalsScreen from './screens/VitalsScreen'
-import MetricDetailScreen from './screens/MetricDetailScreen'
-import AddActivityScreen from './screens/AddActivityScreen'
-import LogPastActivityScreen from './screens/LogPastActivityScreen'
-import PlateCalculatorScreen from './screens/PlateCalculatorScreen'
-import ExerciseQueueScreen from './screens/ExerciseQueueScreen'
-import StartActivityScreen from './screens/StartActivityScreen'
-import StrainDashboardScreen from './screens/StrainDashboardScreen'
-import StrengthDashboardScreen from './screens/StrengthDashboardScreen'
-import RunDashboardScreen from './screens/RunDashboardScreen'
-import CycleDashboardScreen from './screens/CycleDashboardScreen'
-import SwimDashboardScreen from './screens/SwimDashboardScreen'
-import EnduranceDashboardScreen from './screens/EnduranceDashboardScreen'
-import MissionDetailScreen from './screens/MissionDetailScreen'
-import MissionNewScreen from './screens/MissionNewScreen'
-import MissionBuildScreen from './screens/MissionBuildScreen'
-import MissionRaceSetupScreen from './screens/MissionRaceSetupScreen'
-import MissionGoalsScreen from './screens/MissionGoalsScreen'
-import MissionUploadScreen from './screens/MissionUploadScreen'
-import MyProgramsScreen from './screens/MyProgramsScreen'
-import ProgramOverviewScreen from './screens/ProgramOverviewScreen'
-import WorkoutDayBuilderScreen from './screens/WorkoutDayBuilderScreen'
-import ExerciseDetailScreen from './screens/ExerciseDetailScreen'
-import ExercisePickerScreen from './screens/ExercisePickerScreen'
-import MuscleMapScreen from './screens/MuscleMapScreen'
-import FoodScannerScreen from './screens/FoodScannerScreen'
-import ScanResultsScreen from './screens/ScanResultsScreen'
-import ScanLoggedScreen from './screens/ScanLoggedScreen'
-import AdjustMealScreen from './screens/AdjustMealScreen'
-import CommunityHomeScreen from './screens/CommunityHomeScreen'
-import GroupDetailScreen from './screens/GroupDetailScreen'
-import ChallengeDetailScreen from './screens/ChallengeDetailScreen'
-import CommunityJoinScreen from './screens/CommunityJoinScreen'
-import CreateGroupScreen from './screens/CreateGroupScreen'
-import CreateChallengeScreen from './screens/CreateChallengeScreen'
-import HeadToHeadScreen from './screens/HeadToHeadScreen'
-import MemberProfileScreen from './screens/MemberProfileScreen'
-import GroupChatScreen from './screens/GroupChatScreen'
-import MorningCheckInModal from './components/MorningCheckInModal'
-import AuthScreen from './screens/AuthScreen'
 import { useAppSelector } from './store'
 import { useInstantData } from './hooks/useInstantData'
 import { useSync } from './hooks/useSync'
+
+// Core screens (eagerly loaded)
+import HomeScreen from './screens/HomeScreen'
+import TrainScreen from './screens/TrainScreen'
+import FuelScreen from './screens/FuelScreen'
+import AuthScreen from './screens/AuthScreen'
+import OnboardingScreen from './screens/OnboardingScreen'
+
+// Lazy-loaded screens
+const SettingsScreen = lazy(() => import('./screens/SettingsScreen'))
+const DisciplineLandingScreen = lazy(() => import('./screens/DisciplineLandingScreen'))
+const WorkoutPreviewScreen = lazy(() => import('./screens/WorkoutPreviewScreen'))
+const WorkoutActiveScreen = lazy(() => import('./screens/WorkoutActiveScreen'))
+const RunningActiveScreen = lazy(() => import('./screens/RunningActiveScreen'))
+const CyclingActiveScreen = lazy(() => import('./screens/CyclingActiveScreen'))
+const BlankWorkoutScreen = lazy(() => import('./screens/BlankWorkoutScreen'))
+const WarmupScreen = lazy(() => import('./screens/WarmupScreen'))
+const PostWorkoutSummaryScreen = lazy(() => import('./screens/PostWorkoutSummaryScreen'))
+const SleepInsightsScreen = lazy(() => import('./screens/SleepInsightsScreen'))
+const VitalsScreen = lazy(() => import('./screens/VitalsScreen'))
+const MetricDetailScreen = lazy(() => import('./screens/MetricDetailScreen'))
+const AddActivityScreen = lazy(() => import('./screens/AddActivityScreen'))
+const LogPastActivityScreen = lazy(() => import('./screens/LogPastActivityScreen'))
+const PlateCalculatorScreen = lazy(() => import('./screens/PlateCalculatorScreen'))
+const ExerciseQueueScreen = lazy(() => import('./screens/ExerciseQueueScreen'))
+const StartActivityScreen = lazy(() => import('./screens/StartActivityScreen'))
+const StrainDashboardScreen = lazy(() => import('./screens/StrainDashboardScreen'))
+const StrengthDashboardScreen = lazy(() => import('./screens/StrengthDashboardScreen'))
+const RunDashboardScreen = lazy(() => import('./screens/RunDashboardScreen'))
+const CycleDashboardScreen = lazy(() => import('./screens/CycleDashboardScreen'))
+const SwimDashboardScreen = lazy(() => import('./screens/SwimDashboardScreen'))
+const EnduranceDashboardScreen = lazy(() => import('./screens/EnduranceDashboardScreen'))
+const MissionDetailScreen = lazy(() => import('./screens/MissionDetailScreen'))
+const MissionNewScreen = lazy(() => import('./screens/MissionNewScreen'))
+const MissionBuildScreen = lazy(() => import('./screens/MissionBuildScreen'))
+const MissionRaceSetupScreen = lazy(() => import('./screens/MissionRaceSetupScreen'))
+const MissionGoalsScreen = lazy(() => import('./screens/MissionGoalsScreen'))
+const MissionUploadScreen = lazy(() => import('./screens/MissionUploadScreen'))
+const MyProgramsScreen = lazy(() => import('./screens/MyProgramsScreen'))
+const ProgramOverviewScreen = lazy(() => import('./screens/ProgramOverviewScreen'))
+const WorkoutDayBuilderScreen = lazy(() => import('./screens/WorkoutDayBuilderScreen'))
+const ExerciseDetailScreen = lazy(() => import('./screens/ExerciseDetailScreen'))
+const ExercisePickerScreen = lazy(() => import('./screens/ExercisePickerScreen'))
+const MuscleMapScreen = lazy(() => import('./screens/MuscleMapScreen'))
+const FoodScannerScreen = lazy(() => import('./screens/FoodScannerScreen'))
+const ScanResultsScreen = lazy(() => import('./screens/ScanResultsScreen'))
+const ScanLoggedScreen = lazy(() => import('./screens/ScanLoggedScreen'))
+const AdjustMealScreen = lazy(() => import('./screens/AdjustMealScreen'))
+const CommunityHomeScreen = lazy(() => import('./screens/CommunityHomeScreen'))
+const GroupDetailScreen = lazy(() => import('./screens/GroupDetailScreen'))
+const ChallengeDetailScreen = lazy(() => import('./screens/ChallengeDetailScreen'))
+const CommunityJoinScreen = lazy(() => import('./screens/CommunityJoinScreen'))
+const CreateGroupScreen = lazy(() => import('./screens/CreateGroupScreen'))
+const CreateChallengeScreen = lazy(() => import('./screens/CreateChallengeScreen'))
+const HeadToHeadScreen = lazy(() => import('./screens/HeadToHeadScreen'))
+const MemberProfileScreen = lazy(() => import('./screens/MemberProfileScreen'))
+const GroupChatScreen = lazy(() => import('./screens/GroupChatScreen'))
+const MorningCheckInModal = lazy(() => import('./components/MorningCheckInModal'))
+
+function LazyFallback() {
+  return (
+    <div style={{
+      minHeight: '100vh', background: '#000', display: 'flex',
+      alignItems: 'center', justifyContent: 'center',
+    }}>
+      <div style={{
+        width: 20, height: 20, borderRadius: '50%',
+        border: '2px solid #222', borderTopColor: '#555',
+        animation: 'spin 0.6s linear infinite',
+      }} />
+    </div>
+  )
+}
 
 const fullScreenPrefixes = ['/workout', '/sleep', '/settings', '/post-workout', '/vitals', '/dashboard', '/train/', '/activity', '/strain', '/mission', '/programs', '/fuel/scan', '/crew/']
 
@@ -66,6 +88,9 @@ function AppContent() {
   const showCheckIn = useAppSelector(s => s.ui.showCheckInModal)
   const isFullScreen = fullScreenPrefixes.some(p => location.pathname.startsWith(p))
   const { user, loading, isOffline } = useAuth()
+  const hydrated = useAppSelector(s => s.ui.hydrated)
+  const onboardingComplete = useAppSelector(s => (s.ui.userSettings as any)?.onboardingComplete === true)
+  const [onboardingDone, setOnboardingDone] = useState(false)
 
   useInstantData()
   useSync()
@@ -92,8 +117,14 @@ function AppContent() {
     return <AuthScreen />
   }
 
+  /* Show onboarding for new users (after hydration completes) */
+  if (hydrated && !onboardingComplete && !onboardingDone && !isOffline) {
+    return <OnboardingScreen onComplete={() => setOnboardingDone(true)} />
+  }
+
   return (
     <ActivityPulseProvider>
+      <Suspense fallback={<LazyFallback />}>
       {isFullScreen ? (
         <Routes>
           {/* Sport dashboards (must be before :discipline catch-all) */}
@@ -177,15 +208,18 @@ function AppContent() {
         </Layout>
       )}
       {showCheckIn && <MorningCheckInModal />}
+      </Suspense>
     </ActivityPulseProvider>
   )
 }
 
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }
 

@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
-import { sendMessage } from '../store/slices/communitySlice'
+import { sendMessage, hydrateCommunity } from '../store/slices/communitySlice'
 import { useAuth } from '../contexts/AuthContext'
+import { sendGroupMessage, loadCommunityData } from '../services/sync'
+import { isSupabaseAvailable } from '../services/supabase'
 
 type GTab = 'leaderboard' | 'challenges' | 'activity' | 'chat'
 
@@ -24,6 +26,49 @@ export default function GroupDetailScreen() {
   useEffect(() => {
     if (tab === 'chat') chatFeedRef.current?.scrollTo(0, chatFeedRef.current.scrollHeight)
   }, [tab, messages.length])
+
+  const handleSendMessage = useCallback(async (text: string) => {
+    if (!text.trim() || !groupId) return
+    dispatch(sendMessage({ groupId, text: text.trim(), userId: uid, userName: displayName }))
+    if (isSupabaseAvailable() && uid) {
+      sendGroupMessage(uid, groupId, text.trim(), displayName)
+    }
+  }, [dispatch, groupId, uid, displayName])
+
+  // Poll for new messages every 15s when on chat tab
+  useEffect(() => {
+    if (tab !== 'chat' || !uid || !isSupabaseAvailable()) return
+    const interval = setInterval(async () => {
+      const cd = await loadCommunityData(uid)
+      if (cd) {
+        const groups = cd.groups.map((g: any) => ({
+          id: g.id, name: g.name, iconEmoji: g.icon_emoji, inviteCode: g.invite_code,
+          createdAt: g.created_at,
+          members: g.members.map((m: any) => ({
+            id: m.user_id, displayName: m.display_name, wearableDevice: m.wearable_device,
+            isYou: m.user_id === uid, isActive: true,
+            dayScore: 0, bodyScore: 0, convRate: 0, protein: 0, streak: 0, sevenDayAvg: 0,
+            sleep: { score: 0, duration: '—', cycles: 0 },
+            hrv: { value: 0, avg: 0, trend: '—' }, rhr: { value: 0, avg: 0, trend: '—' },
+            strain: { value: 0, target: 15 }, vo2max: { value: 0, label: '—', percentile: '—' },
+            calories: { total: 0, active: 0, bmr: 0 }, lastWorkout: null,
+            nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0, mealsLogged: 0, dayScore: 0 },
+          })),
+        }))
+        const msgs = cd.messages.map((m: any) => {
+          const g2 = cd.groups.find((gr: any) => gr.id === m.group_id)
+          const member = g2?.members.find((mb: any) => mb.user_id === m.user_id)
+          return {
+            id: m.id, groupId: m.group_id, userId: m.user_id,
+            userName: member?.display_name ?? '', text: m.text,
+            type: m.type as 'message' | 'system', createdAt: m.created_at,
+          }
+        })
+        dispatch(hydrateCommunity({ groups, messages: msgs }))
+      }
+    }, 15000)
+    return () => clearInterval(interval)
+  }, [tab, uid, dispatch])
 
   if (!group) return <div style={{ padding: 40, color: '#555', textAlign: 'center' }}>Group not found</div>
 
@@ -298,7 +343,7 @@ export default function GroupDetailScreen() {
               onChange={e => setChatText(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter' && chatText.trim()) {
-                  dispatch(sendMessage({ groupId: groupId!, text: chatText.trim(), userId: uid, userName: displayName }))
+                  handleSendMessage(chatText)
                   setChatText('')
                 }
               }}
@@ -312,7 +357,7 @@ export default function GroupDetailScreen() {
             />
             <div onClick={() => {
               if (chatText.trim()) {
-                dispatch(sendMessage({ groupId: groupId!, text: chatText.trim(), userId: uid, userName: displayName }))
+                handleSendMessage(chatText)
                 setChatText('')
               }
             }} style={{

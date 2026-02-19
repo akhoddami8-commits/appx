@@ -145,6 +145,15 @@ CREATE TABLE IF NOT EXISTS perfect_day_history (
   PRIMARY KEY (date, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS programs (
+  id TEXT NOT NULL,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  data JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, user_id)
+);
+
 -- ── Community Tables ──
 
 CREATE TABLE IF NOT EXISTS groups (
@@ -224,6 +233,7 @@ ALTER TABLE missions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE morning_checkins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connected_devices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE perfect_day_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE programs ENABLE ROW LEVEL SECURITY;
 
 -- Reference tables: everyone can read
 CREATE POLICY "exercises_read" ON exercises FOR SELECT USING (true);
@@ -241,6 +251,7 @@ CREATE POLICY "missions_own" ON missions FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "checkins_own" ON morning_checkins FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "devices_own" ON connected_devices FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "perfect_day_own" ON perfect_day_history FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "programs_own" ON programs FOR ALL USING (auth.uid() = user_id);
 
 -- Community RLS
 ALTER TABLE groups ENABLE ROW LEVEL SECURITY;

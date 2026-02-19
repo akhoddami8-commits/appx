@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { hrZones } from '../data/mockData'
+import { hrZones } from '../data/referenceData'
 import EnergyOverlay from '../components/EnergyOverlay'
 
 function useCycleSimulation() {

@@ -14,11 +14,15 @@ import {
   saveRecovery,
   saveSleep,
   loadCommunityData,
+  saveProgram,
+  loadPrograms,
+  postActivityFeed,
 } from '../services/sync'
 import { hydrateWorkout } from '../store/slices/workoutSlice'
-import { hydrateRecovery } from '../store/slices/recoverySlice'
+import { hydratePrograms } from '../store/slices/programSlice'
+import { hydrateRecovery, bumpBodyScore } from '../store/slices/recoverySlice'
 import { hydrateNutrition } from '../store/slices/nutritionSlice'
-import { hydrateMission } from '../store/slices/missionSlice'
+import { hydrateMission, updateMissionProgress } from '../store/slices/missionSlice'
 import { hydrateUI, setHydrated } from '../store/slices/uiSlice'
 import { hydrateWearable } from '../store/slices/wearableSlice'
 import { hydrateCommunity } from '../store/slices/communitySlice'
@@ -56,6 +60,10 @@ export function useSync() {
   const templates = useAppSelector(s => s.workout.templates)
   const recovery = useAppSelector(s => s.recovery.recovery)
   const lastSleep = useAppSelector(s => s.recovery.lastSleep)
+  const programs = useAppSelector(s => s.program.programs)
+  const customSplit = useAppSelector(s => s.workout.customSplit)
+  const dayAssignments = useAppSelector(s => s.workout.dayAssignments)
+  const groups = useAppSelector(s => s.community.groups)
 
   // Stable JSON keys — effects only fire when actual data changes
   const nutritionKey = useStableJSON(nutritionToday)
@@ -66,6 +74,8 @@ export function useSync() {
   const templatesKey = useStableJSON(templates)
   const recoveryKey = useStableJSON(recovery)
   const sleepKey = useStableJSON(lastSleep)
+  const programsKey = useStableJSON(programs)
+  const splitKey = useStableJSON(customSplit) + useStableJSON(dayAssignments)
 
   /* ── Hydrate on login ── */
   useEffect(() => {
@@ -121,7 +131,25 @@ export function useSync() {
         dispatch(hydrateWearable({ devices: data.devices }))
       }
 
+      // Day assignments / custom split from profile settings
+      if (data.profile?.userSettings) {
+        const s = data.profile.userSettings as any
+        if (s.customSplit || s.dayAssignments) {
+          dispatch(hydrateWorkout({
+            ...(s.customSplit ? { customSplit: s.customSplit } : {}),
+            ...(s.dayAssignments ? { dayAssignments: s.dayAssignments } : {}),
+          }))
+        }
+      }
+
       dispatch(setHydrated())
+    })
+
+    // Load programs separately
+    loadPrograms(user.id).then(progs => {
+      if (progs && progs.length > 0) {
+        dispatch(hydratePrograms(progs))
+      }
     })
 
     // Community data (loaded separately)
@@ -305,4 +333,75 @@ export function useSync() {
     }, 2000)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, sleepKey])
+
+  /* ── Persist: programs ── */
+  const saveTimerPrograms = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current || programs.length === 0) return
+    clearTimeout(saveTimerPrograms.current)
+    saveTimerPrograms.current = setTimeout(() => {
+      for (const prog of programs) {
+        saveProgram(user.id, prog)
+      }
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, programsKey])
+
+  /* ── Persist: custom split + day assignments (stored in profile settings) ── */
+  const saveTimerSplit = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
+    clearTimeout(saveTimerSplit.current)
+    saveTimerSplit.current = setTimeout(() => {
+      const mergedSettings = { ...userSettings, customSplit, dayAssignments } as any
+      saveProfile(user.id, userProfile, mergedSettings)
+    }, 2000)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, splitKey])
+
+  /* ── Check-in impact on body score ── */
+  const checkInCompletedRef = useRef(false)
+  useEffect(() => {
+    if (!hydratedRef.current || !morningCheckIn.isCompleted) return
+    if (checkInCompletedRef.current) return
+    checkInCompletedRef.current = true
+    const feelingBonus = morningCheckIn.feeling === 'fresh' ? 5
+      : morningCheckIn.feeling === 'okay' ? 3
+      : morningCheckIn.feeling === 'wrecked' ? -2
+      : 1
+    dispatch(bumpBodyScore(feelingBonus + 2))
+  }, [morningCheckIn.isCompleted, morningCheckIn.feeling, dispatch])
+
+  /* ── Recalc mission progress when data changes ── */
+  const recentWorkouts = useAppSelector(s => s.workout.recentWorkouts)
+  const missionActive = useAppSelector(s => s.mission.active)
+  useEffect(() => {
+    if (!missionActive || !hydratedRef.current) return
+    const oneWeekAgo = Date.now() - 7 * 86400000
+    const weekWorkouts = recentWorkouts.filter(w => w.completedAt && new Date(w.completedAt).getTime() > oneWeekAgo)
+    const avgProtein = nutritionToday.protein?.current ?? 0
+    const avgCalories = nutritionToday.caloriesEaten ?? 0
+    const sleepScore = lastSleep.sleepScore ?? 0
+    dispatch(updateMissionProgress({
+      workoutsThisWeek: weekWorkouts.length,
+      avgProtein, avgCalories, sleepScore,
+    }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentWorkouts.length, nutritionKey, sleepKey, missionActive?.id])
+
+  /* ── Post activity feed when workout completes ── */
+  const prevWorkoutRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!user || !isSupabaseAvailable() || !lastCompletedWorkout) return
+    if (prevWorkoutRef.current === lastCompletedWorkout.id) return
+    prevWorkoutRef.current = lastCompletedWorkout.id
+    const durationMin = Math.round((lastCompletedWorkout.duration || 0) / 60)
+    const score = Math.round(lastCompletedWorkout.strainAdded * 1.2)
+    const text = `logged a ${durationMin}-min ${lastCompletedWorkout.name} and earned +${score} Day Score`
+    for (const g of groups) {
+      if (g.members.some(m => m.id === user.id)) {
+        postActivityFeed(user.id, g.id, 'workout', text)
+      }
+    }
+  }, [user, lastCompletedWorkout, groups])
 }
