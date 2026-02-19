@@ -224,7 +224,7 @@ export default function MissionUploadScreen() {
           >Activate Mission</button>
           <button
             type="button"
-            onClick={() => {/* edit targets — future */}}
+            onClick={() => navigate(-1)}
             style={{
               flex: 1, padding: '14px 0', borderRadius: 12,
               background: 'transparent', border: '1px solid #1A1A1A',

@@ -12,7 +12,7 @@ export default function ScanLoggedScreen() {
 
   return (
     <div style={{
-      position: 'fixed', inset: 0, background: '#000', zIndex: 100,
+      position: 'fixed', inset: 0, background: '#000', zIndex: 100, animation: 'pageFadeIn 0.25s ease-out',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       padding: '40px 24px',
     }}>

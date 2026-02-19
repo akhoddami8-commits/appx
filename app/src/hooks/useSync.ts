@@ -5,7 +5,6 @@ import { isSupabaseAvailable } from '../services/supabase'
 import {
   loadUserData,
   saveWorkout,
-  saveNutrition,
   saveProfile,
   saveMission,
   saveCheckIn,
@@ -19,13 +18,16 @@ import {
   postActivityFeed,
   loadWearableData,
   checkWearableConnection,
+  applyWhoopMetricsToRecovery,
 } from '../services/sync'
+import { checkCalendarConnection, fetchCalendarEvents } from '../services/calendar'
+import { setCalendarConnected, setCalendarEvents } from '../store/slices/calendarSlice'
 import { hydrateWorkout } from '../store/slices/workoutSlice'
 import { hydratePrograms } from '../store/slices/programSlice'
-import { hydrateRecovery, bumpBodyScore } from '../store/slices/recoverySlice'
+import { hydrateRecovery, bumpBodyScore, recoveryWebhookReceived } from '../store/slices/recoverySlice'
 import { hydrateNutrition } from '../store/slices/nutritionSlice'
 import { hydrateMission, updateMissionProgress } from '../store/slices/missionSlice'
-import { hydrateUI, setHydrated } from '../store/slices/uiSlice'
+import { hydrateUI, setHydrated, setUserId } from '../store/slices/uiSlice'
 import { hydrateWearable, syncComplete } from '../store/slices/wearableSlice'
 import { hydrateCommunity } from '../store/slices/communitySlice'
 import type { Group, GroupMember, Challenge, ChallengeParticipant, ActivityItem, ChatMessage } from '../store/slices/communitySlice'
@@ -79,6 +81,15 @@ export function useSync() {
   const programsKey = useStableJSON(programs)
   const splitKey = useStableJSON(customSplit) + useStableJSON(dayAssignments)
 
+  /* ── Clear userId and reset hydrated on logout ── */
+  useEffect(() => {
+    if (!user) {
+      dispatch(setUserId(null))
+      hydratedRef.current = false
+      return
+    }
+  }, [user, dispatch])
+
   /* ── Hydrate on login ── */
   useEffect(() => {
     if (!user || hydratedRef.current) return
@@ -89,14 +100,17 @@ export function useSync() {
       return
     }
 
+    dispatch(setUserId(user.id))
+
     loadUserData(user.id).then(data => {
       if (!data) return
 
       // Workout
-      if (data.templates || data.recentWorkouts) {
+      if (data.templates || data.recentWorkouts || data.activeWorkout) {
         dispatch(hydrateWorkout({
           templates: data.templates,
           recentWorkouts: data.recentWorkouts,
+          activeWorkout: data.activeWorkout,
         }))
       }
 
@@ -147,17 +161,16 @@ export function useSync() {
       dispatch(setHydrated())
     })
 
-    // Load programs separately
+    // Load programs from Supabase and hydrate Redux
     loadPrograms(user.id).then(progs => {
-      if (progs && progs.length > 0) {
-        dispatch(hydratePrograms(progs))
-      }
+      dispatch(hydratePrograms(progs ?? []))
     })
 
     // Load wearable data if any provider is connected
     loadWearableData(user.id).then(metrics => {
       if (metrics.length > 0) {
         dispatch(hydrateWearable({ metrics }))
+        applyWhoopMetricsToRecovery(metrics, dispatch, recoveryWebhookReceived, hydrateRecovery)
       }
     })
 
@@ -197,6 +210,22 @@ export function useSync() {
     } catch {
       // Not in native context
     }
+
+    // Google Calendar — check connection and fetch today's events
+    checkCalendarConnection(user.id).then(async (connected) => {
+      dispatch(setCalendarConnected(connected))
+      if (connected) {
+        try {
+          const { supabase: sb } = await import('../services/supabase')
+          if (!sb) return
+          const session = await sb.auth.getSession()
+          const token = session.data.session?.access_token
+          if (!token) return
+          const events = await fetchCalendarEvents(token)
+          dispatch(setCalendarEvents(events))
+        } catch {}
+      }
+    })
 
     // Community data (loaded separately)
     loadCommunityData(user.id).then(cd => {
@@ -290,16 +319,7 @@ export function useSync() {
     }, 1000)
   }, [user, lastCompletedWorkout])
 
-  /* ── Persist: nutrition (keyed on JSON snapshot) ── */
-  const saveTimerNutrition = useRef<ReturnType<typeof setTimeout>>()
-  useEffect(() => {
-    if (!user || !isSupabaseAvailable() || !hydratedRef.current) return
-    clearTimeout(saveTimerNutrition.current)
-    saveTimerNutrition.current = setTimeout(() => {
-      saveNutrition(user.id, nutritionToday)
-    }, 2000)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, nutritionKey])
+  /* ── Persist: nutrition handled by listener middleware in store (immediate save on logMeal, removeMeal, addWater, toggleSupplement, etc.) ── */
 
   /* ── Persist: profile + settings ── */
   const saveTimerProfile = useRef<ReturnType<typeof setTimeout>>()

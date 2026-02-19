@@ -3,6 +3,7 @@ import { useAppDispatch } from '../store'
 import { logMeal } from '../store/slices/nutritionSlice'
 import { bumpBodyScore } from '../store/slices/recoverySlice'
 import { chatJSON, analyzeImageAI, isAIAvailable } from '../services/ai'
+import { analyzeImageWithTasty, isTastyAPIAvailable } from '../services/tastyapi'
 import CleanCameraOverlay from './CleanCameraOverlay'
 import type { MealType, Meal, MealMicros } from '../types'
 
@@ -85,9 +86,12 @@ export default function MealLogModal({ onClose }: { onClose: () => void }) {
   const [photoCapture, setPhotoCapture] = useState<string | null>(null)
   const [photoLoading, setPhotoLoading] = useState(false)
   const [photoResult, setPhotoResult] = useState<ParsedMeal | null>(null)
+  const [photoCameraError, setPhotoCameraError] = useState<string | null>(null)
+  const [photoCameraReady, setPhotoCameraReady] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const photoFileRef = useRef<HTMLInputElement>(null)
 
   // Auto-focus inputs when mode changes
   useEffect(() => {
@@ -106,21 +110,31 @@ export default function MealLogModal({ onClose }: { onClose: () => void }) {
 
   /* ── Photo / Camera ── */
   const startCamera = useCallback(async () => {
+    setPhotoCameraError(null)
+    setPhotoCameraReady(false)
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      setPhotoCameraError('Camera not available. Tap below to upload a photo.')
+      return
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
       streamRef.current = stream
       if (videoRef.current) {
         videoRef.current.srcObject = stream
-        videoRef.current.play()
+        await videoRef.current.play()
+        setPhotoCameraReady(true)
       }
-    } catch {
-      console.warn('[Camera] Access denied')
+    } catch (err: any) {
+      const name = err?.name || ''
+      if (name === 'NotAllowedError') setPhotoCameraError('Camera permission denied. Tap below to upload a photo.')
+      else setPhotoCameraError('Could not start camera. Tap below to upload a photo.')
     }
   }, [])
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach(t => t.stop())
     streamRef.current = null
+    setPhotoCameraReady(false)
   }, [])
 
   useEffect(() => {
@@ -130,24 +144,81 @@ export default function MealLogModal({ onClose }: { onClose: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, photoCapture])
 
+  const handlePickPhoto = async () => {
+    if ((window as any).Capacitor?.isNativePlatform?.()) {
+      try {
+        const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera')
+        const photo = await Camera.getPhoto({
+          source: CameraSource.Photos,
+          resultType: CameraResultType.DataUrl,
+          quality: 90,
+        })
+        if (photo.dataUrl) {
+          setPhotoCapture(photo.dataUrl)
+          stopCamera()
+          handlePhotoAnalyze(photo.dataUrl)
+        }
+      } catch {}
+    } else {
+      photoFileRef.current?.click()
+    }
+  }
+
   const handleSnap = () => {
-    if (!videoRef.current || !canvasRef.current) return
-    const v = videoRef.current
-    const c = canvasRef.current
-    c.width = v.videoWidth
-    c.height = v.videoHeight
-    c.getContext('2d')?.drawImage(v, 0, 0)
-    const dataUrl = c.toDataURL('image/jpeg', 0.7)
-    setPhotoCapture(dataUrl)
-    stopCamera()
-    // Analyze with AI
-    handlePhotoAnalyze(dataUrl)
+    if (photoCameraReady && videoRef.current && canvasRef.current) {
+      const v = videoRef.current
+      const c = canvasRef.current
+      c.width = v.videoWidth
+      c.height = v.videoHeight
+      c.getContext('2d')?.drawImage(v, 0, 0)
+      const dataUrl = c.toDataURL('image/jpeg', 0.7)
+      setPhotoCapture(dataUrl)
+      stopCamera()
+      handlePhotoAnalyze(dataUrl)
+    } else {
+      handlePickPhoto()
+    }
+  }
+
+  const handlePhotoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = reader.result as string
+      setPhotoCapture(dataUrl)
+      stopCamera()
+      handlePhotoAnalyze(dataUrl)
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
   }
 
   const handlePhotoAnalyze = async (dataUrl: string) => {
     setPhotoLoading(true)
+
+    // Priority 1: TastyAPI — USDA-backed nutrition from photo
+    if (isTastyAPIAvailable()) {
+      const tasty = await analyzeImageWithTasty(dataUrl)
+      if (tasty?.analysis) {
+        const a = tasty.analysis
+        setPhotoResult({
+          name: a.foodName,
+          calories: a.nutrients.calories.amount,
+          protein: a.nutrients.protein.amount,
+          carbs: a.nutrients.carbohydrates.amount,
+          fat: a.nutrients.fat.amount,
+          fiber: 0, sugar: 0,
+          items: [{ name: a.foodName, calories: a.nutrients.calories.amount, protein: a.nutrients.protein.amount, carbs: a.nutrients.carbohydrates.amount, fat: a.nutrients.fat.amount }],
+          micros: {},
+        })
+        setPhotoLoading(false)
+        return
+      }
+    }
+
+    // Priority 2: LLM Vision (Claude or Groq Vision)
     if (isAIAvailable()) {
-      // Use vision AI to identify food then get nutrition via chatJSON
       const description = await analyzeImageAI(
         dataUrl,
         'Identify all food items in this photo. List each item with estimated portion size. Be specific.'
@@ -165,20 +236,22 @@ Use USDA values. Round to nearest integer except omega3 (1 decimal).`,
           { maxTokens: 400, temperature: 0.2 },
         )
         setPhotoResult(result)
+        setPhotoLoading(false)
+        return
       }
-    } else {
-      // Fallback: random mock result
-      const mockResults = [
-        { name: 'Grilled Chicken Salad', calories: 420, protein: 38, carbs: 22, fat: 18, fiber: 5, sugar: 4,
-          items: [{ name: 'Grilled Chicken Salad', calories: 420, protein: 38, carbs: 22, fat: 18 }],
-          micros: { potassium: 550, calcium: 80, iron: 2, vitaminC: 25 } },
-        { name: 'Salmon & Rice Bowl', calories: 550, protein: 42, carbs: 55, fat: 16, fiber: 3, sugar: 2,
-          items: [{ name: 'Salmon & Rice Bowl', calories: 550, protein: 42, carbs: 55, fat: 16 }],
-          micros: { omega3: 2.4, potassium: 620, vitaminD: 14 } },
-      ]
-      await new Promise(r => setTimeout(r, 1500))
-      setPhotoResult(mockResults[Math.floor(Math.random() * mockResults.length)])
     }
+
+    // Priority 3: Fallback demo data
+    const mockResults = [
+      { name: 'Grilled Chicken Salad', calories: 420, protein: 38, carbs: 22, fat: 18, fiber: 5, sugar: 4,
+        items: [{ name: 'Grilled Chicken Salad', calories: 420, protein: 38, carbs: 22, fat: 18 }],
+        micros: { potassium: 550, calcium: 80, iron: 2, vitaminC: 25 } },
+      { name: 'Salmon & Rice Bowl', calories: 550, protein: 42, carbs: 55, fat: 16, fiber: 3, sugar: 2,
+        items: [{ name: 'Salmon & Rice Bowl', calories: 550, protein: 42, carbs: 55, fat: 16 }],
+        micros: { omega3: 2.4, potassium: 620, vitaminD: 14 } },
+    ]
+    await new Promise(r => setTimeout(r, 1500))
+    setPhotoResult(mockResults[Math.floor(Math.random() * mockResults.length)])
     setPhotoLoading(false)
   }
 
@@ -369,11 +442,16 @@ Be accurate. Use USDA standard portions. If quantity not specified, assume stand
             <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 14, letterSpacing: 1.5, fontWeight: 700, color: '#FFFFFF', margin: 0 }}>
               {mode === 'choose' ? 'LOG MEAL' : mode === 'ai' ? 'DESCRIBE YOUR MEAL' : mode === 'photo' ? 'SNAP & SCAN' : mode === 'search' ? 'QUICK ADD' : 'MANUAL ENTRY'}
             </h2>
-            {mode !== 'choose' && (
-              <button type="button" onClick={() => { setMode('choose'); setAiResult(null); setAiLoading(false); setSelectedItems([]); setPhotoCapture(null); setPhotoResult(null); stopCamera() }} style={ghostBtn}>
-                Back
-              </button>
-            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              {mode !== 'choose' && (
+                <button type="button" onClick={() => { setMode('choose'); setAiResult(null); setAiLoading(false); setSelectedItems([]); setPhotoCapture(null); setPhotoResult(null); stopCamera() }} style={ghostBtn}>
+                  Back
+                </button>
+              )}
+              <button type="button" onClick={() => { stopCamera(); onClose() }} style={{
+                background: 'none', border: 'none', color: '#555', fontSize: 18, cursor: 'pointer', padding: '0 4px',
+              }}>✕</button>
+            </div>
           </div>
 
           {/* Meal type + time */}
@@ -571,14 +649,39 @@ Be accurate. Use USDA standard portions. If quantity not specified, assume stand
                   onRetake={() => { setPhotoCapture(null); setPhotoResult(null) }}
                 >
                   {!photoCapture ? (
-                    <video ref={videoRef} autoPlay playsInline muted
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <>
+                      <video ref={videoRef} autoPlay playsInline muted
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: photoCameraReady ? 'block' : 'none' }} />
+                      {!photoCameraReady && (
+                        <div style={{
+                          width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
+                          alignItems: 'center', justifyContent: 'center', background: '#0A0A0A', gap: 12, padding: 24,
+                        }}>
+                          {photoCameraError ? (
+                            <>
+                              <div style={{ fontSize: 32 }}>📷</div>
+                              <div style={{ color: '#888', fontSize: 12, textAlign: 'center', lineHeight: 1.5 }}>{photoCameraError}</div>
+                              <button type="button" onClick={handlePickPhoto} style={{
+                                padding: '10px 20px', background: '#22C55E', border: 'none', borderRadius: 8,
+                                color: '#000', fontWeight: 700, fontSize: 12, cursor: 'pointer',
+                              }}>Choose Photo</button>
+                            </>
+                          ) : (
+                            <div style={{ color: '#555', fontSize: 11, fontFamily: 'var(--font-mono)' }}>Starting camera...</div>
+                          )}
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <img src={photoCapture} alt="Meal" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   )}
                   <canvas ref={canvasRef} style={{ display: 'none' }} />
                 </CleanCameraOverlay>
               </div>
+
+              {/* Hidden file input for photo fallback */}
+              <input ref={photoFileRef} type="file" accept="image/*" capture="environment"
+                onChange={handlePhotoFileSelect} style={{ display: 'none' }} />
 
               {/* Photo AI Result */}
               {photoResult && !photoLoading && (

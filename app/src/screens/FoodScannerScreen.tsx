@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../store'
 import { setScanResults } from '../store/slices/nutritionSlice'
 import { chatJSON, analyzeImageAI, isAIAvailable } from '../services/ai'
+import { analyzeImageWithTasty, isTastyAPIAvailable } from '../services/tastyapi'
 import CleanCameraOverlay from '../components/CleanCameraOverlay'
 
 type ScanMode = 'photo' | 'barcode' | 'search'
@@ -18,6 +19,28 @@ interface ScanItem {
   servingMultiplier: number
 }
 
+function hasCameraAPI(): boolean {
+  return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function')
+}
+
+function isNative(): boolean {
+  return !!(window as any).Capacitor?.isNativePlatform?.()
+}
+
+async function pickPhotoNative(): Promise<string | null> {
+  try {
+    const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera')
+    const photo = await Camera.getPhoto({
+      source: CameraSource.Photos,
+      resultType: CameraResultType.DataUrl,
+      quality: 90,
+    })
+    return photo.dataUrl ?? null
+  } catch {
+    return null
+  }
+}
+
 export default function FoodScannerScreen() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
@@ -25,12 +48,21 @@ export default function FoodScannerScreen() {
   const [status, setStatus] = useState<'idle' | 'scanning' | 'detected' | 'error'>('idle')
   const [capture, setCapture] = useState<string | null>(null)
   const [detectionLabel, setDetectionLabel] = useState('')
+  const [cameraError, setCameraError] = useState<string | null>(null)
+  const [cameraReady, setCameraReady] = useState(false)
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const startCamera = useCallback(async () => {
+    setCameraError(null)
+    setCameraReady(false)
+    if (!hasCameraAPI()) {
+      setCameraError('Camera not available in this browser. Use the photo button below.')
+      return
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -38,37 +70,75 @@ export default function FoodScannerScreen() {
       streamRef.current = stream
       if (videoRef.current) {
         videoRef.current.srcObject = stream
-        videoRef.current.play()
+        await videoRef.current.play()
+        setCameraReady(true)
       }
-    } catch {
-      console.warn('[Scanner] Camera access denied')
+    } catch (err: any) {
+      const name = err?.name || ''
+      if (name === 'NotAllowedError') {
+        setCameraError('Camera permission denied. Tap the photo button below to upload instead.')
+      } else if (name === 'NotFoundError') {
+        setCameraError('No camera found. Use the photo button below.')
+      } else {
+        setCameraError('Could not start camera. Use the photo button below.')
+      }
     }
   }, [])
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach(t => t.stop())
     streamRef.current = null
+    setCameraReady(false)
   }, [])
 
   useEffect(() => {
-    if (mode === 'photo' && !capture) startCamera()
-    else if (mode === 'barcode' && !capture) startCamera()
+    if ((mode === 'photo' || mode === 'barcode') && !capture) startCamera()
     else stopCamera()
     return () => stopCamera()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, capture])
 
+  const handlePickPhoto = useCallback(async () => {
+    if (isNative()) {
+      const dataUrl = await pickPhotoNative()
+      if (dataUrl) {
+        setCapture(dataUrl)
+        stopCamera()
+        analyzeFood(dataUrl)
+      }
+    } else {
+      fileInputRef.current?.click()
+    }
+  }, [])
+
   const handleCapture = () => {
-    if (!videoRef.current || !canvasRef.current) return
-    const v = videoRef.current
-    const c = canvasRef.current
-    c.width = v.videoWidth
-    c.height = v.videoHeight
-    c.getContext('2d')?.drawImage(v, 0, 0)
-    const dataUrl = c.toDataURL('image/jpeg', 0.8)
-    setCapture(dataUrl)
-    stopCamera()
-    analyzeFood(dataUrl)
+    if (cameraReady && videoRef.current && canvasRef.current) {
+      const v = videoRef.current
+      const c = canvasRef.current
+      c.width = v.videoWidth
+      c.height = v.videoHeight
+      c.getContext('2d')?.drawImage(v, 0, 0)
+      const dataUrl = c.toDataURL('image/jpeg', 0.8)
+      setCapture(dataUrl)
+      stopCamera()
+      analyzeFood(dataUrl)
+    } else {
+      handlePickPhoto()
+    }
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = reader.result as string
+      setCapture(dataUrl)
+      stopCamera()
+      analyzeFood(dataUrl)
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
   }
 
   const analyzeFood = async (dataUrl: string) => {
@@ -77,7 +147,26 @@ export default function FoodScannerScreen() {
     try {
       let items: ScanItem[] = []
 
-      if (isAIAvailable()) {
+      // Priority 1: TastyAPI — USDA-backed, most accurate
+      if (isTastyAPIAvailable()) {
+        const tastyResult = await analyzeImageWithTasty(dataUrl)
+        if (tastyResult?.analysis) {
+          const a = tastyResult.analysis
+          items = [{
+            name: a.foodName,
+            calories: a.nutrients.calories.amount,
+            protein: a.nutrients.protein.amount,
+            carbs: a.nutrients.carbohydrates.amount,
+            fat: a.nutrients.fat.amount,
+            fiber: 0,
+            servingSize: `${a.servingSize.amount}${a.servingSize.unit}`,
+            servingMultiplier: 1,
+          }]
+        }
+      }
+
+      // Priority 2: LLM Vision (Claude or Groq Llama 3.2 Vision)
+      if (items.length === 0 && isAIAvailable()) {
         const description = await analyzeImageAI(
           dataUrl,
           'Identify ALL food items visible in this photo. List each item with estimated portion size. Be specific and thorough.'
@@ -100,6 +189,7 @@ Use USDA values. Round to nearest integer. Each item should be a distinct food v
         }
       }
 
+      // Priority 3: Fallback demo data
       if (items.length === 0) {
         await new Promise(r => setTimeout(r, 1200))
         items = [
@@ -164,13 +254,51 @@ Use USDA values. Round to nearest integer. Each item should be a distinct food v
         activeMode={mode}
       >
         {!capture ? (
-          <video ref={videoRef} autoPlay playsInline muted
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <>
+            <video ref={videoRef} autoPlay playsInline muted
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: cameraReady ? 'block' : 'none' }} />
+            {!cameraReady && (
+              <div style={{
+                width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
+                alignItems: 'center', justifyContent: 'center', background: '#0A0A0A', gap: 16, padding: 32,
+              }}>
+                {cameraError ? (
+                  <>
+                    <div style={{ fontSize: 40 }}>📷</div>
+                    <div style={{ color: '#888', fontSize: 14, textAlign: 'center', lineHeight: 1.5 }}>{cameraError}</div>
+                    <button type="button" onClick={handlePickPhoto} style={{
+                      padding: '12px 24px', background: '#22C55E', border: 'none', borderRadius: 10,
+                      color: '#000', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                    }}>Choose Photo</button>
+                    <button type="button" onClick={startCamera} style={{
+                      padding: '8px 16px', background: 'transparent', border: '1px solid #333',
+                      borderRadius: 8, color: '#888', fontSize: 12, cursor: 'pointer',
+                    }}>Retry Camera</button>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ width: 32, height: 32, border: '2px solid #555', borderTopColor: '#22C55E', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                    <div style={{ color: '#555', fontSize: 12, fontFamily: 'var(--font-mono)' }}>Starting camera...</div>
+                  </>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <img src={capture} alt="Scan" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         )}
         <canvas ref={canvasRef} style={{ display: 'none' }} />
       </CleanCameraOverlay>
+
+      {/* Hidden file input for photo fallback */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileSelect}
+        style={{ display: 'none' }}
+      />
     </div>
   )
 }

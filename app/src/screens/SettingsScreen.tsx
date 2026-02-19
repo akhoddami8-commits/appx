@@ -1,13 +1,33 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
 import { updateDisplayName, updateUnits, updateRestTimer, updateAITone, toggleNotification } from '../store/slices/uiSlice'
 import { hydrateWearable, syncComplete } from '../store/slices/wearableSlice'
+import { hydrateRecovery, recoveryWebhookReceived } from '../store/slices/recoverySlice'
 import { useToast, ToastContainer } from '../components/Toast'
 import { useAuth } from '../contexts/AuthContext'
-import { connectWhoop, disconnectWhoop, syncWhoop, checkWearableConnection } from '../services/sync'
+import { connectWhoop, disconnectWhoop, syncWhoop, checkWearableConnection, applyWhoopMetricsToRecovery } from '../services/sync'
 import { supabase } from '../services/supabase'
 import { isNativePlatform, requestHealthKitPermissions, syncHealthKitToSupabase } from '../services/healthkit'
+import { connectGoogleCalendar, disconnectGoogleCalendar, fetchCalendarEvents, checkCalendarConnection } from '../services/calendar'
+import { setCalendarConnected, setCalendarEvents, clearCalendar } from '../store/slices/calendarSlice'
+let CapBrowser: any = null
+let CapApp: any = null
+try {
+  import('@capacitor/browser').then(m => { CapBrowser = m.Browser }).catch(() => {})
+  import('@capacitor/app').then(m => { CapApp = m.App }).catch(() => {})
+} catch {}
+
+async function openOAuthUrl(url: string, isNative: boolean) {
+  if (isNative && CapBrowser) {
+    try {
+      await CapBrowser.open({ url, presentationStyle: 'popover' })
+      return
+    } catch {}
+  }
+  // Fallback: open in same window (works everywhere including WKWebView)
+  window.location.href = url
+}
 
 const allDevices = [
   { id: 'whoop', name: 'WHOOP 4.0', source: 'whoop', available: true },
@@ -30,32 +50,88 @@ export default function SettingsScreen() {
   const [whoopConnected, setWhoopConnected] = useState(false)
   const [appleHealthConnected, setAppleHealthConnected] = useState(false)
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null)
+  const [gcalConnected, setGcalConnected] = useState(false)
+  const [connectingGcal, setConnectingGcal] = useState(false)
   const isNative = isNativePlatform()
 
   const connectedIds = devices.map(d => d.source)
   const toast = useToast()
 
-  // Check Whoop connection status on mount
-  useEffect(() => {
+  // Check connection statuses on mount + when app returns from OAuth
+  const checkConnections = useCallback(() => {
     if (!user) return
     checkWearableConnection(user.id, 'whoop').then(connected => {
       setWhoopConnected(connected)
     })
-  }, [user])
+    checkCalendarConnection(user.id).then(connected => {
+      setGcalConnected(connected)
+      dispatch(setCalendarConnected(connected))
+    })
+  }, [user, dispatch])
 
-  // Handle OAuth callback params
   useEffect(() => {
-    const whoopStatus = searchParams.get('whoop')
-    const error = searchParams.get('error')
+    checkConnections()
+  }, [checkConnections])
+
+  // Re-check when app regains focus (catches OAuth return without deep link)
+  useEffect(() => {
+    const onFocus = () => { setTimeout(checkConnections, 500) }
+    const onVisChange = () => { if (document.visibilityState === 'visible') onFocus() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisChange)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisChange)
+    }
+  }, [checkConnections])
+
+  const handleOAuthResult = useCallback((query: string) => {
+    const params = new URLSearchParams(query)
+    const whoopStatus = params.get('whoop')
+    const gcalStatus = params.get('google_calendar')
+    const error = params.get('error')
     if (whoopStatus === 'connected') {
       setWhoopConnected(true)
       toast.show('Whoop connected! Syncing data...', 'success')
       handleSyncWhoop()
+    } else if (gcalStatus === 'connected') {
+      setGcalConnected(true)
+      dispatch(setCalendarConnected(true))
+      toast.show('Google Calendar connected!', 'success')
+      handleFetchCalendarEvents()
     } else if (error) {
       toast.show(`Connection failed: ${error}`, 'error')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Handle OAuth callback from URL query params (web flow)
+  useEffect(() => {
+    const whoopStatus = searchParams.get('whoop')
+    const gcalStatus = searchParams.get('google_calendar')
+    const error = searchParams.get('error')
+    if (whoopStatus || gcalStatus || error) {
+      handleOAuthResult(searchParams.toString())
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
+
+  // Listen for deep link callback from native OAuth (appx://settings?whoop=connected)
+  const deepLinkCleanup = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!isNative || !CapApp) return
+    const listener = CapApp.addListener('appUrlOpen', async (event: any) => {
+      try { if (CapBrowser) await CapBrowser.close() } catch {}
+      const urlStr = event.url
+      const qIdx = urlStr.indexOf('?')
+      if (qIdx !== -1) {
+        handleOAuthResult(urlStr.slice(qIdx + 1))
+      }
+    })
+    deepLinkCleanup.current = () => { listener.then((h: any) => h.remove()) }
+    return () => { deepLinkCleanup.current?.() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNative])
 
   const handleConnectWhoop = useCallback(async () => {
     if (!supabase) return
@@ -64,17 +140,14 @@ export default function SettingsScreen() {
       const session = await supabase.auth.getSession()
       const token = session.data.session?.access_token
       if (!token) { toast.show('Not logged in', 'error'); return }
-      const url = await connectWhoop(token)
-      if (url) {
-        window.open(url, '_blank', 'width=600,height=700')
-      } else {
-        toast.show('Could not start Whoop connection', 'error')
-      }
+      const result = await connectWhoop(token, isNative)
+      if (!result.url) { toast.show(`Whoop: ${result.error || 'Unknown error'}`, 'error'); return }
+      await openOAuthUrl(result.url, isNative)
     } finally {
       setConnectingDevice(null)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isNative])
 
   const handleDisconnectWhoop = useCallback(async () => {
     if (!supabase) return
@@ -100,7 +173,10 @@ export default function SettingsScreen() {
     try {
       const session = await supabase.auth.getSession()
       const token = session.data.session?.access_token
-      if (!token) return
+      if (!token) {
+        toast.show('Not logged in', 'error')
+        return
+      }
       const metrics = await syncWhoop(token)
       if (metrics && metrics.length > 0) {
         dispatch(syncComplete(metrics))
@@ -109,9 +185,15 @@ export default function SettingsScreen() {
         }))
         setLastSyncTime(new Date().toLocaleTimeString())
         toast.show(`Synced ${metrics.length} metrics from Whoop`, 'success')
+        applyWhoopMetricsToRecovery(metrics, dispatch, recoveryWebhookReceived, hydrateRecovery)
+      } else if (metrics && metrics.length === 0) {
+        setLastSyncTime(new Date().toLocaleTimeString())
+        toast.show('Sync complete. Whoop may take a few hours to score overnight.', 'success')
+      } else {
+        toast.show('Whoop sync failed – try again', 'error')
       }
     } catch (err) {
-      console.warn('Whoop sync failed:', err)
+      toast.show('Whoop sync failed – try again', 'error')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch])
@@ -142,6 +224,58 @@ export default function SettingsScreen() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, devices, dispatch])
+
+  const handleConnectGoogleCalendar = useCallback(async () => {
+    if (!supabase) return
+    setConnectingGcal(true)
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) { toast.show('Not logged in', 'error'); return }
+      const result = await connectGoogleCalendar(token, isNative)
+      if (!result.url) { toast.show(`Calendar: ${result.error || 'Unknown error'}`, 'error'); return }
+      await openOAuthUrl(result.url, isNative)
+    } finally {
+      setConnectingGcal(false)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNative])
+
+  const handleDisconnectGoogleCalendar = useCallback(async () => {
+    if (!supabase) return
+    setConnectingGcal(true)
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) return
+      const ok = await disconnectGoogleCalendar(token)
+      if (ok) {
+        setGcalConnected(false)
+        dispatch(clearCalendar())
+        toast.show('Google Calendar disconnected', 'success')
+      }
+    } finally {
+      setConnectingGcal(false)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch])
+
+  const handleFetchCalendarEvents = useCallback(async () => {
+    if (!supabase) return
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) return
+      const events = await fetchCalendarEvents(token)
+      dispatch(setCalendarEvents(events))
+      if (events.length > 0) {
+        toast.show(`Loaded ${events.length} events from Google Calendar`, 'success')
+      }
+    } catch (err) {
+      console.warn('Calendar fetch failed:', err)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch])
 
   return (
     <div style={{ minHeight: '100vh', padding: 20, paddingBottom: 40, animation: 'pageSlideUp 0.3s ease-out' }}>
@@ -210,6 +344,39 @@ export default function SettingsScreen() {
             </div>
           )
         })}
+      </Section>
+
+      {/* Integrations */}
+      <Section title="Integrations">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: 8, background: 'rgba(66,133,244,0.1)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
+            }}>📅</div>
+            <div>
+              <div style={{ fontWeight: 500, fontSize: 14 }}>Google Calendar</div>
+              {gcalConnected && (
+                <div style={{ fontSize: 10, color: '#22C55E', fontFamily: 'var(--font-mono)' }}>Connected</div>
+              )}
+            </div>
+          </div>
+          {gcalConnected ? (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={handleFetchCalendarEvents} style={{ ...connectBtn, color: '#3B82F6', borderColor: 'rgba(59,130,246,0.3)' }}>Sync</button>
+              <button type="button" onClick={handleDisconnectGoogleCalendar} style={{ ...connectBtn, color: '#E5383B', borderColor: 'rgba(229,56,59,0.3)' }}>Disconnect</button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={connectingGcal}
+              onClick={handleConnectGoogleCalendar}
+              style={{ ...connectBtn, opacity: connectingGcal ? 0.5 : 1 }}
+            >
+              {connectingGcal ? 'Connecting...' : '+ Connect'}
+            </button>
+          )}
+        </div>
       </Section>
 
       {/* Training Preferences */}

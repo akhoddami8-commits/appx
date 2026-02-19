@@ -6,6 +6,16 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
+    allowNavigation: [
+      'accounts.google.com',
+      'api.prod.whoop.com',
+      '*.supabase.co',
+      'appx-app.vercel.app',
+    ],
+  },
+  ios: {
+    allowsLinkPreview: false,
+    scrollEnabled: true,
   },
 }
 

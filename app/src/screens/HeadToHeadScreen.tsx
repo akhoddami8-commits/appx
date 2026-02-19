@@ -23,7 +23,7 @@ export default function HeadToHeadScreen() {
   ]
 
   return (
-    <div style={{ minHeight: '100vh', background: '#000', paddingBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: '#000', paddingBottom: 40, animation: 'pageSlideInRight 0.3s ease-out' }}>
       {/* Nav */}
       <div style={{ display: 'flex', alignItems: 'center', padding: '8px 20px' }}>
         <span onClick={() => navigate(-1)} style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>←</span>

@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import { saveProgram as saveProgramToSupabase } from '../../services/sync'
 import type {
   Program,
   ProgramDay,
@@ -353,6 +354,16 @@ const programSlice = createSlice({
       state.editingExercise = action.payload
     },
 
+    updateProgram(
+      state,
+      action: PayloadAction<{ programId: string; updates: Partial<Pick<Program, 'name' | 'goal' | 'level' | 'total_weeks' | 'rotation_days'>> }>
+    ) {
+      const program = findProgram(state, action.payload.programId)
+      if (!program) return
+      Object.assign(program, action.payload.updates)
+      program.updated_at = nowISO()
+    },
+
     hydratePrograms(state, action: PayloadAction<Program[]>) {
       state.programs = action.payload
       state.activeProgram = action.payload.find((p) => p.is_active) ?? null
@@ -365,6 +376,7 @@ export const {
   createProgramFromTemplate,
   deleteProgram,
   setActiveProgram,
+  updateProgram,
   updateProgramWeek,
   setEditingDay,
   updateDayName,
@@ -379,6 +391,17 @@ export const {
   setEditingExercise,
   hydratePrograms,
 } = programSlice.actions
+
+/** Thunk: save a program to Supabase (for explicit Save button) */
+export function saveProgramThunk(programId: string) {
+  return (_dispatch: any, getState: any) => {
+    const state = getState()
+    const program = state.program.programs.find((p: Program) => p.id === programId)
+    const userId = state.ui.userId
+    if (!program || !userId) return
+    saveProgramToSupabase(userId, { ...program, user_id: userId })
+  }
+}
 
 export default programSlice.reducer
 

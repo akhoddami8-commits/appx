@@ -1,11 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useCallback, useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useAppSelector } from '../store'
+import { useAppSelector, useAppDispatch } from '../store'
 import {
   calculateMuscleActivation,
   calculateDayVolume,
+  updateProgram,
+  saveProgramThunk,
 } from '../store/slices/programSlice'
-import type { MuscleGroup } from '../types/program'
+import { startWorkoutDirect } from '../store/slices/workoutSlice'
+import type { MuscleGroup, ProgramDay, ProgramDayExercise, ProgramGoal, ProgramLevel } from '../types/program'
+import type { WorkoutExercise } from '../types'
 
 function formatMuscle(m: string): string {
   return m
@@ -13,12 +17,74 @@ function formatMuscle(m: string): string {
     .replace(/\b\w/g, c => c.toUpperCase())
 }
 
+function convertDayToWorkout(day: ProgramDay): WorkoutExercise[] {
+  const SET_TYPE_MAP: Record<string, 'warmup' | 'working' | 'failure'> = { W: 'warmup', S: 'working', F: 'failure' }
+  return [...day.exercises]
+    .sort((a, b) => a.order_index - b.order_index)
+    .map((entry: ProgramDayExercise, idx: number) => ({
+      id: `we-${Date.now()}-${idx}`,
+      exerciseId: entry.exercise_id,
+      exercise: {
+        id: entry.exercise_id,
+        name: entry.exercise.name,
+        category: entry.exercise.category,
+        muscleGroups: [...entry.exercise.primary_muscles, ...entry.exercise.secondary_muscles],
+        equipment: entry.exercise.equipment,
+      },
+      order: idx + 1,
+      restBetweenSets: entry.rest_seconds || 120,
+      sets: entry.sets_config.map((s, si) => ({
+        id: `s-${Date.now()}-${idx}-${si}`,
+        setNumber: s.set_num,
+        type: SET_TYPE_MAP[s.type] || 'working',
+        weight: s.weight,
+        weightUnit: 'lbs' as const,
+        reps: s.reps,
+        rpe: s.rpe ?? undefined,
+        completed: false,
+      })),
+    }))
+}
+
+const GOAL_OPTIONS: ProgramGoal[] = ['hypertrophy', 'strength', 'endurance', 'powerlifting', 'general']
+const LEVEL_OPTIONS: ProgramLevel[] = ['beginner', 'intermediate', 'advanced']
+
 export default function ProgramOverviewScreen() {
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
   const { programId } = useParams<{ programId: string }>()
   const program = useAppSelector(s =>
     s.program.programs.find(p => p.id === programId)
   )
+  const [editMode, setEditMode] = useState(false)
+  const [editName, setEditName] = useState(program?.name ?? '')
+  const [editGoal, setEditGoal] = useState<ProgramGoal>(program?.goal ?? 'general')
+  const [editLevel, setEditLevel] = useState<ProgramLevel>(program?.level ?? 'intermediate')
+
+  useEffect(() => {
+    if (program) {
+      setEditName(program.name)
+      setEditGoal(program.goal)
+      setEditLevel(program.level)
+    }
+  }, [program?.id, program?.name, program?.goal, program?.level])
+
+  const handleSaveEdit = useCallback(() => {
+    if (!programId || !program) return
+    dispatch(updateProgram({
+      programId,
+      updates: { name: editName.trim() || program.name, goal: editGoal, level: editLevel },
+    }))
+    dispatch(saveProgramThunk(programId) as any)
+    setEditMode(false)
+  }, [dispatch, programId, program, editName, editGoal, editLevel])
+
+  const handleStartDay = useCallback((day: ProgramDay) => {
+    if (day.exercises.length === 0) return
+    const exercises = convertDayToWorkout(day)
+    dispatch(startWorkoutDirect({ name: day.name || `Day ${day.day_number}`, exercises }))
+    navigate('/workout/warmup')
+  }, [dispatch, navigate])
 
   const totalExercises = useMemo(
     () => program?.days.reduce((sum, d) => sum + d.exercises.length, 0) ?? 0,
@@ -79,20 +145,57 @@ export default function ProgramOverviewScreen() {
         <span style={styles.headerTitle}>
           {program.name.toUpperCase()}
         </span>
-        <button type="button" style={styles.editBtn}>✎</button>
+        <button
+          type="button"
+          onClick={() => editMode ? handleSaveEdit() : setEditMode(true)}
+          style={styles.editBtn}
+          title={editMode ? 'Save changes' : 'Edit program'}
+        >
+          {editMode ? '✓' : '✎'}
+        </button>
       </header>
 
       <div style={styles.body}>
         {/* ── Program Summary Card ───────────────────────── */}
         <div style={styles.summaryCard}>
-          <div style={styles.summaryName}>{program.name}</div>
+          {editMode ? (
+            <>
+              <input
+                type="text"
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                placeholder="Program name"
+                style={{ ...styles.summaryName, background: '#111', border: '1px solid #333', borderRadius: 8, padding: '8px 12px', width: '100%', boxSizing: 'border-box', marginBottom: 12 }}
+              />
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 12 }}>
+                <select
+                  value={editGoal}
+                  onChange={e => setEditGoal(e.target.value as ProgramGoal)}
+                  style={{ ...styles.goalTag, cursor: 'pointer', border: '1px solid #333', padding: '6px 10px' }}
+                >
+                  {GOAL_OPTIONS.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+                <select
+                  value={editLevel}
+                  onChange={e => setEditLevel(e.target.value as ProgramLevel)}
+                  style={{ ...styles.levelTag, cursor: 'pointer', border: '1px solid #333', padding: '6px 10px' }}
+                >
+                  {LEVEL_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={styles.summaryName}>{program.name}</div>
+              <div style={styles.tagRow}>
+                <span style={styles.goalTag}>{program.goal}</span>
+                <span style={styles.levelTag}>{program.level}</span>
+              </div>
+            </>
+          )}
           <div style={styles.summaryStats}>
             {program.rotation_days}-day rotation · {totalExercises} total
             exercises · {weeklySets} weekly sets
-          </div>
-          <div style={styles.tagRow}>
-            <span style={styles.goalTag}>{program.goal}</span>
-            <span style={styles.levelTag}>{program.level}</span>
           </div>
         </div>
 
@@ -153,6 +256,13 @@ export default function ProgramOverviewScreen() {
                 </div>
                 {hasExercises && (
                   <div style={styles.dayRight}>
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); handleStartDay(day) }}
+                      style={styles.startDayBtn}
+                    >
+                      ▶
+                    </button>
                     <span style={styles.dayExCount}>
                       {vol.exerciseCount} ex
                     </span>
@@ -387,6 +497,21 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'flex-end',
     flexShrink: 0,
     marginLeft: 12,
+  },
+  startDayBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    background: '#22C55E',
+    border: 'none',
+    color: '#000',
+    fontSize: 12,
+    fontWeight: 700,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   dayExCount: {
     fontFamily: 'var(--font-mono)',

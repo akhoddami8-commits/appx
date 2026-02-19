@@ -56,7 +56,7 @@ export default function ScanResultsScreen() {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#000', zIndex: 100, display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'fixed', inset: 0, background: '#000', zIndex: 100, display: 'flex', flexDirection: 'column', animation: 'pageFadeIn 0.25s ease-out' }}>
 
       {/* Background - frozen photo */}
       {scan.photoDataUrl && (

@@ -78,7 +78,7 @@ export default function GroupDetailScreen() {
   const avgRate = Math.round(sorted.filter(m => m.isActive).reduce((s, m) => s + m.convRate, 0) / (activeCount || 1))
 
   return (
-    <div style={{ minHeight: '100vh', background: '#000', paddingBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: '#000', paddingBottom: 40, animation: 'pageSlideInRight 0.3s ease-out' }}>
       {/* Nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 20px' }}>
         <span onClick={() => navigate('/crew')} style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>←</span>

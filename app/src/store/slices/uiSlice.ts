@@ -8,6 +8,8 @@ interface UIState {
   userSettings: UserSettings
   isDegenMode: boolean
   hydrated: boolean
+  /** Supabase auth user id - set on login for nutrition/workout persistence */
+  userId: string | null
 }
 
 const today = new Date().toISOString().split('T')[0]
@@ -26,6 +28,7 @@ const initialState: UIState = {
   },
   isDegenMode: false,
   hydrated: false,
+  userId: null,
 }
 
 const uiSlice = createSlice({
@@ -75,6 +78,9 @@ const uiSlice = createSlice({
     setHydrated(state) {
       state.hydrated = true
     },
+    setUserId(state, action: PayloadAction<string | null>) {
+      state.userId = action.payload
+    },
     /** Hydrate from Supabase data */
     hydrateUI(state, action: PayloadAction<{
       userProfile?: UserProfile
@@ -91,6 +97,6 @@ const uiSlice = createSlice({
 export const {
   openCheckInModal, closeCheckInModal, confirmWorkout, setPreferredTime,
   setFeeling, completeCheckIn, updateDisplayName, updateUnits,
-  updateRestTimer, updateAITone, toggleNotification, toggleDegenMode, hydrateUI, setHydrated,
+  updateRestTimer, updateAITone, toggleNotification, toggleDegenMode, hydrateUI, setHydrated, setUserId,
 } = uiSlice.actions
 export default uiSlice.reducer

@@ -25,7 +25,7 @@ export default function AdjustMealScreen() {
 
   return (
     <div style={{
-      position: 'fixed', inset: 0, background: '#000', zIndex: 100,
+      position: 'fixed', inset: 0, background: '#000', zIndex: 100, animation: 'pageFadeIn 0.25s ease-out',
       display: 'flex', flexDirection: 'column', overflow: 'hidden',
     }}>
       {/* Photo strip at top */}

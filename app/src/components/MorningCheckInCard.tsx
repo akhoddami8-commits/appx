@@ -1,5 +1,5 @@
 import { useAppSelector, useAppDispatch } from '../store'
-import { openCheckInModal } from '../store/slices/uiSlice'
+import { openCheckInModal, completeCheckIn } from '../store/slices/uiSlice'
 
 export default function MorningCheckInCard() {
   const dispatch = useAppDispatch()
@@ -18,7 +18,7 @@ export default function MorningCheckInCard() {
           flex: 1, padding: '12px 16px', background: '#FFFFFF', color: '#000000',
           border: 'none', borderRadius: 8, fontFamily: 'var(--font-mono)', fontWeight: 600, cursor: 'pointer',
         }}>Yes</button>
-        <button type="button" style={{
+        <button type="button" onClick={() => dispatch(completeCheckIn())} style={{
           flex: 1, padding: '12px 16px', background: 'transparent', color: '#888888',
           border: '1px solid #1A1A1A', borderRadius: 8, fontFamily: 'var(--font-mono)', cursor: 'pointer',
         }}>Later</button>

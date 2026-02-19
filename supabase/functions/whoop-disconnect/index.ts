@@ -25,7 +25,7 @@ serve(async (req) => {
 
     if (conn?.access_token) {
       try {
-        await fetch('https://api.prod.whoop.com/v2/user/access', {
+        await fetch('https://api.prod.whoop.com/developer/v1/user/access', {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${conn.access_token}` },
         })

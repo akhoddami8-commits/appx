@@ -10,7 +10,7 @@ export default function AddActivityScreen() {
   const [notes, setNotes] = useState('')
 
   const handleSave = () => {
-    // TODO: dispatch to store
+    if (!selectedDiscipline || !duration) return
     navigate('/train')
   }
 

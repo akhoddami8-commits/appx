@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
 import {
-  logSet, tickElapsed, finishWorkout, fetchAISummary, setActiveExercise,
+  logSet, tickElapsed, finishWorkoutThunk, fetchAISummary, setActiveExercise,
   addSetToExercise, removeSetFromExercise, addExerciseToWorkout,
   addDropSet, updateSetType,
   updateCompletedSetWeight, updateCompletedSetReps, redoSet,
@@ -183,8 +183,8 @@ export default function WorkoutActiveScreen() {
     setPhase('ready')
   }
 
-  function handleFinish() {
-    dispatch(finishWorkout())
+  async function handleFinish() {
+    await dispatch(finishWorkoutThunk() as any)
     dispatch(fetchAISummary() as any)
     navigate('/post-workout')
   }

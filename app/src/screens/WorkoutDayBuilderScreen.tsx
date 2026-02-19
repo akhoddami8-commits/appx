@@ -7,8 +7,11 @@ import {
   updateDayName,
   calculateDayVolume,
   calculateMuscleActivation,
+  saveProgramThunk,
 } from '../store/slices/programSlice'
+import { startWorkoutDirect } from '../store/slices/workoutSlice'
 import type { ProgramDayExercise, SetConfigType } from '../types/program'
+import type { WorkoutExercise } from '../types'
 
 const SET_TYPE_COLORS: Record<
   SetConfigType,
@@ -136,6 +139,36 @@ export default function WorkoutDayBuilderScreen() {
     [dispatch, programId, day],
   )
 
+  const handleStartWorkout = useCallback(() => {
+    if (!day || exercises.length === 0) return
+    const SET_TYPE_MAP: Record<string, 'warmup' | 'working' | 'failure'> = { W: 'warmup', S: 'working', F: 'failure' }
+    const converted: WorkoutExercise[] = exercises.map((entry, idx) => ({
+      id: `we-${Date.now()}-${idx}`,
+      exerciseId: entry.exercise_id,
+      exercise: {
+        id: entry.exercise_id,
+        name: entry.exercise.name,
+        category: entry.exercise.category,
+        muscleGroups: [...entry.exercise.primary_muscles, ...entry.exercise.secondary_muscles],
+        equipment: entry.exercise.equipment,
+      },
+      order: idx + 1,
+      restBetweenSets: entry.rest_seconds || 120,
+      sets: entry.sets_config.map((s, si) => ({
+        id: `s-${Date.now()}-${idx}-${si}`,
+        setNumber: s.set_num,
+        type: SET_TYPE_MAP[s.type] || 'working',
+        weight: s.weight,
+        weightUnit: 'lbs' as const,
+        reps: s.reps,
+        rpe: s.rpe ?? undefined,
+        completed: false,
+      })),
+    }))
+    dispatch(startWorkoutDirect({ name: day.name || `Day ${day.day_number}`, exercises: converted }))
+    navigate('/workout/warmup')
+  }, [day, exercises, dispatch, navigate])
+
   if (!program || !day) {
     return (
       <div
@@ -164,7 +197,12 @@ export default function WorkoutDayBuilderScreen() {
         <span style={styles.headerTitle}>
           DAY {dayNumber} · {day.focus ? day.focus.toUpperCase() : 'WORKOUT'}
         </span>
-        <button type="button" style={styles.saveBtn}>
+        <button
+          type="button"
+          onClick={() => programId && dispatch(saveProgramThunk(programId) as any)}
+          style={styles.saveBtn}
+          title="Save program"
+        >
           💾
         </button>
       </header>
@@ -384,6 +422,17 @@ export default function WorkoutDayBuilderScreen() {
             </div>
             <span style={styles.muscleMapArrow}>›</span>
           </div>
+        )}
+
+        {/* Start Workout Button */}
+        {exercises.length > 0 && (
+          <button
+            type="button"
+            onClick={handleStartWorkout}
+            style={styles.startWorkoutBtn}
+          >
+            START WORKOUT
+          </button>
         )}
       </div>
     </div>
@@ -697,5 +746,21 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 18,
     fontWeight: 300,
     flexShrink: 0,
+  },
+  startWorkoutBtn: {
+    width: '100%',
+    padding: '16px 0',
+    marginTop: 20,
+    marginBottom: 20,
+    background: '#22C55E',
+    border: 'none',
+    borderRadius: 14,
+    color: '#000000',
+    fontFamily: 'var(--font-mono)',
+    fontSize: 15,
+    fontWeight: 700,
+    letterSpacing: 2,
+    cursor: 'pointer',
+    transition: 'opacity 0.15s',
   },
 }

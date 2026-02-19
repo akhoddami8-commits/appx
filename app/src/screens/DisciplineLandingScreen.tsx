@@ -75,7 +75,7 @@ export default function DisciplineLandingScreen() {
   const handleBlank = () => {
     if (isStrength) {
       dispatch(startEmptyWorkout())
-      navigate('/workout/active')
+      navigate('/workout/warmup')
     } else {
       navigate('/workout/blank')
     }

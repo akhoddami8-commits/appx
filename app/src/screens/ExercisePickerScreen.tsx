@@ -205,7 +205,10 @@ export default function ExercisePickerScreen() {
         </div>
 
         {/* Create Custom Exercise */}
-        <button type="button" style={styles.createCustom}>
+        <button type="button" onClick={() => {
+          setToast('Custom exercises coming soon')
+          setTimeout(() => setToast(null), 1500)
+        }} style={styles.createCustom}>
           ✏️ CREATE CUSTOM EXERCISE
         </button>
       </div>

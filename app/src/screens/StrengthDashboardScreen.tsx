@@ -1,8 +1,10 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
 import { useAISuggestion } from '../hooks/useAISuggestion'
-import { updateCustomSplit, assignWorkoutToDay } from '../store/slices/workoutSlice'
+import { updateCustomSplit, assignWorkoutToDay, startWorkoutDirect } from '../store/slices/workoutSlice'
+import type { WorkoutExercise } from '../types'
+import type { ProgramDayExercise } from '../types/program'
 
 /* ─── Quick Label Options (fallback when no program) ─── */
 const QUICK_LABELS = [
@@ -150,6 +152,47 @@ export default function StrengthDashboardScreen() {
 
   const allPrograms = useAppSelector(s => s.program.programs)
   const dayAssignments = useAppSelector(s => s.workout.dayAssignments)
+
+  const handleStartDay = useCallback(() => {
+    const dayIdx = currentDayNum - 1
+    const assignment = dayAssignments[dayIdx]
+    if (assignment) {
+      const prog = allPrograms.find(p => p.id === assignment.programId)
+      const day = prog?.days.find(d => d.id === assignment.programDayId)
+      if (day && day.exercises.length > 0) {
+        const SET_TYPE_MAP: Record<string, 'warmup' | 'working' | 'failure'> = { W: 'warmup', S: 'working', F: 'failure' }
+        const exercises: WorkoutExercise[] = [...day.exercises]
+          .sort((a: ProgramDayExercise, b: ProgramDayExercise) => a.order_index - b.order_index)
+          .map((entry: ProgramDayExercise, idx: number) => ({
+            id: `we-${Date.now()}-${idx}`,
+            exerciseId: entry.exercise_id,
+            exercise: {
+              id: entry.exercise_id,
+              name: entry.exercise.name,
+              category: entry.exercise.category,
+              muscleGroups: [...entry.exercise.primary_muscles, ...entry.exercise.secondary_muscles],
+              equipment: entry.exercise.equipment,
+            },
+            order: idx + 1,
+            restBetweenSets: entry.rest_seconds || 120,
+            sets: entry.sets_config.map((s, si) => ({
+              id: `s-${Date.now()}-${idx}-${si}`,
+              setNumber: s.set_num,
+              type: SET_TYPE_MAP[s.type] || 'working',
+              weight: s.weight,
+              weightUnit: 'lbs' as const,
+              reps: s.reps,
+              rpe: s.rpe ?? undefined,
+              completed: false,
+            })),
+          }))
+        dispatch(startWorkoutDirect({ name: day.name || `Day ${day.day_number}`, exercises }))
+        navigate('/workout/warmup')
+        return
+      }
+    }
+    navigate('/workout/preview')
+  }, [currentDayNum, dayAssignments, allPrograms, dispatch, navigate])
 
   const allProgramDays = useMemo(() => {
     const days: { programId: string; programName: string; dayId: string; dayName: string; focus: string; exerciseCount: number }[] = []
@@ -478,7 +521,7 @@ export default function StrengthDashboardScreen() {
           }} className={aiSugg.loading ? 'skeleton-shimmer' : ''}>
             💡 {aiSugg.text}
           </div>
-          <button type="button" onClick={() => navigate('/workout/preview')} style={{
+          <button type="button" onClick={handleStartDay} style={{
             width: '100%', padding: '10px 0', borderRadius: 10, border: 'none',
             background: '#E5383B', color: '#FFFFFF', fontFamily: 'var(--font-mono)',
             fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',

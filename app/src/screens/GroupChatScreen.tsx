@@ -32,7 +32,7 @@ export default function GroupChatScreen() {
   const onlineCount = group.members.filter(m => m.isActive).length
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#000' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#000', animation: 'pageSlideInRight 0.3s ease-out' }}>
       {/* Header */}
       <div style={{
         display: 'flex', alignItems: 'center', padding: '8px 16px',

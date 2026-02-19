@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { Workout, WorkoutTemplate, WorkoutExercise, Exercise, PersonalRecord } from '../../types'
 import { EXERCISE_LIBRARY } from '../../data/exerciseLibrary'
 import { chatCompletion, isAIAvailable } from '../../services/ai'
+import { loadExerciseBests } from '../../services/sync'
 
 const exerciseLib: Exercise[] = EXERCISE_LIBRARY.map(e => ({
   id: e.id,
@@ -66,6 +67,27 @@ const workoutSlice = createSlice({
         caloriesBurned: 0,
         prAchieved: [],
         templateId: tpl.id,
+      }
+      state.currentExerciseIndex = 0
+      state.currentSetIndex = 0
+      state.elapsedSeconds = 0
+      state.lastCompletedWorkout = null
+    },
+
+    startWorkoutDirect(state, action: PayloadAction<{ name: string; exercises: WorkoutExercise[] }>) {
+      state.activeWorkout = {
+        id: `w-${Date.now()}`,
+        name: action.payload.name,
+        type: 'strength',
+        status: 'active',
+        startedAt: new Date().toISOString(),
+        exercises: action.payload.exercises.map((e: WorkoutExercise) => ({
+          ...e,
+          sets: e.sets.map(s => ({ ...s, completed: false })),
+        })),
+        strainAdded: 0,
+        caloriesBurned: 0,
+        prAchieved: [],
       }
       state.currentExerciseIndex = 0
       state.currentSetIndex = 0
@@ -190,30 +212,12 @@ const workoutSlice = createSlice({
       state.activeWorkout.exercises.push(newEx)
     },
 
-    finishWorkout(state) {
+    finishWorkout(state, action: PayloadAction<{ prAchieved?: PersonalRecord[] } | undefined>) {
       if (!state.activeWorkout) return
       state.activeWorkout.status = 'completed'
       state.activeWorkout.completedAt = new Date().toISOString()
       state.activeWorkout.duration = state.elapsedSeconds
-      // Mock PR check
-      const prs: PersonalRecord[] = []
-      for (const ex of state.activeWorkout.exercises) {
-        for (const set of ex.sets) {
-          if (set.completed && set.weight >= 195 && ex.exercise.name === 'Squat') {
-            prs.push({
-              id: `pr-${Date.now()}`,
-              exerciseId: ex.exerciseId,
-              exerciseName: ex.exercise.name,
-              type: 'weight',
-              value: set.weight,
-              previousValue: 185,
-              achievedAt: new Date().toISOString(),
-            })
-            break
-          }
-        }
-      }
-      state.activeWorkout.prAchieved = prs
+      state.activeWorkout.prAchieved = action.payload?.prAchieved ?? []
       state.activeWorkout.aiSummary = generateAISummary(state.activeWorkout)
       state.lastCompletedWorkout = { ...state.activeWorkout }
       state.recentWorkouts.unshift({ ...state.activeWorkout })
@@ -429,18 +433,38 @@ const workoutSlice = createSlice({
     hydrateWorkout(state, action: PayloadAction<{
       templates?: WorkoutTemplate[]
       recentWorkouts?: Workout[]
+      activeWorkout?: Workout
       exercises?: Exercise[]
       customSplit?: string[]
       dayAssignments?: Record<number, { programId: string; programDayId: string; dayName: string }>
     }>) {
       if (action.payload.templates) state.templates = action.payload.templates
       if (action.payload.recentWorkouts) state.recentWorkouts = action.payload.recentWorkouts
+      if (action.payload.activeWorkout) {
+        state.activeWorkout = action.payload.activeWorkout
+        state.elapsedSeconds = action.payload.activeWorkout.duration ?? 0
+        const firstIncomplete = findFirstIncompleteSet(action.payload.activeWorkout)
+        if (firstIncomplete) {
+          state.currentExerciseIndex = firstIncomplete.exIndex
+          state.currentSetIndex = firstIncomplete.setIndex
+        }
+      }
       if (action.payload.exercises) state.exercises = action.payload.exercises
       if (action.payload.customSplit) state.customSplit = action.payload.customSplit
       if (action.payload.dayAssignments) state.dayAssignments = action.payload.dayAssignments
     },
   },
 })
+
+function findFirstIncompleteSet(workout: Workout): { exIndex: number; setIndex: number } | null {
+  for (let ei = 0; ei < workout.exercises.length; ei++) {
+    const ex = workout.exercises[ei]
+    const si = ex.sets.findIndex(s => !s.completed)
+    if (si >= 0) return { exIndex: ei, setIndex: si }
+  }
+  const last = workout.exercises[workout.exercises.length - 1]
+  return last ? { exIndex: workout.exercises.length - 1, setIndex: last.sets.length - 1 } : null
+}
 
 function generateAISummary(workout: Workout): string {
   const totalSets = workout.exercises.reduce((sum, e) => sum + e.sets.filter(s => s.completed).length, 0)
@@ -451,7 +475,7 @@ function generateAISummary(workout: Workout): string {
 }
 
 export const {
-  startWorkoutFromTemplate, startEmptyWorkout, logSet, dismissRestTimer,
+  startWorkoutFromTemplate, startWorkoutDirect, startEmptyWorkout, logSet, dismissRestTimer,
   tickRestTimer, tickElapsed, nextExercise, prevExercise, updateSetWeight,
   updateSetReps, addExerciseToWorkout, finishWorkout, cancelWorkout,
   setActiveExercise, redoSet, addDropSet, removeExerciseFromWorkout,
@@ -461,6 +485,54 @@ export const {
   updateCustomSplit, setCustomSplit,
   assignWorkoutToDay, clearDayAssignment,
 } = workoutSlice.actions
+
+/** Async thunk: compute PRs from history, then finish workout */
+export function finishWorkoutThunk() {
+  return async (dispatch: any, getState: any) => {
+    const state = getState()
+    const workout = state.workout.activeWorkout
+    const userId = state.ui.userId
+    if (!workout) return
+    let prAchieved: PersonalRecord[] = []
+    if (userId) {
+      const bests = await loadExerciseBests(userId)
+      for (const ex of workout.exercises) {
+        const eid = ex.exerciseId
+        const prev = bests.get(eid)
+        for (const set of ex.sets) {
+          if (!set.completed || set.weight == null || set.reps == null) continue
+          const w = Number(set.weight)
+          const r = Number(set.reps)
+          const isPR = !prev || w > prev.weight || (w === prev.weight && r > prev.reps)
+          if (isPR && prev) {
+            prAchieved.push({
+              id: `pr-${Date.now()}-${eid}`,
+              exerciseId: eid,
+              exerciseName: ex.exercise.name,
+              type: 'weight',
+              value: w,
+              previousValue: prev.weight,
+              achievedAt: new Date().toISOString(),
+            })
+            break
+          } else if (isPR && !prev) {
+            prAchieved.push({
+              id: `pr-${Date.now()}-${eid}`,
+              exerciseId: eid,
+              exerciseName: ex.exercise.name,
+              type: 'weight',
+              value: w,
+              previousValue: 0,
+              achievedAt: new Date().toISOString(),
+            })
+            break
+          }
+        }
+      }
+    }
+    dispatch(finishWorkout({ prAchieved }))
+  }
+}
 
 /** Async thunk: fetches AI summary for the last completed workout */
 export function fetchAISummary() {

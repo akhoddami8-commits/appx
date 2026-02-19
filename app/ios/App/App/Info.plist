@@ -45,5 +45,24 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.appx.fitness</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>appx</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>App X reads your health data to track your workouts, recovery, sleep, and nutrition progress.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>App X saves your workout and nutrition data to Apple Health to keep your fitness records in sync.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>App X uses your camera to scan food for nutrition logging.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>App X needs access to your photos to log meals from your camera roll.</string>
 </dict>
 </plist>

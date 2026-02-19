@@ -182,6 +182,15 @@ CREATE TABLE IF NOT EXISTS wearable_syncs (
   UNIQUE(user_id, provider, sync_type, date)
 );
 
+-- AI rate limiting (used by ai-proxy Edge Function)
+CREATE TABLE IF NOT EXISTS ai_rate_limits (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  hour_bucket TEXT NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, hour_bucket)
+);
+
 -- ── Community Tables ──
 
 CREATE TABLE IF NOT EXISTS groups (

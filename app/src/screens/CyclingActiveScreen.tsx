@@ -91,7 +91,7 @@ export default function CyclingActiveScreen() {
       <div style={{ position: 'relative', zIndex: 1, padding: 20 }}>
         {/* Top bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <button type="button" onClick={() => navigate('/train/cycling')} style={backBtn}>←</button>
+          <button type="button" onClick={() => navigate('/train/cycle')} style={backBtn}>←</button>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#555' }}>{formatTime(sim.elapsed)}</div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: strainColor }}>STRAIN {sim.strain.toFixed(1)}</div>
         </div>
@@ -193,7 +193,7 @@ export default function CyclingActiveScreen() {
 
         {/* Controls */}
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" onClick={() => navigate('/train/cycling')} style={{
+          <button type="button" onClick={() => navigate('/train/cycle')} style={{
             flex: 1, padding: 16, background: 'transparent', color: '#E5383B',
             border: '1px solid rgba(229,56,59,0.3)', borderRadius: 12,
             fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 14, cursor: 'pointer',

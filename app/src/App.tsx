@@ -7,6 +7,7 @@ import Layout from './components/Layout'
 import { useAppSelector } from './store'
 import { useInstantData } from './hooks/useInstantData'
 import { useSync } from './hooks/useSync'
+import { useSwipeBack } from './hooks/useSwipeBack'
 
 // Core screens (eagerly loaded)
 import HomeScreen from './screens/HomeScreen'
@@ -94,6 +95,7 @@ function AppContent() {
 
   useInstantData()
   useSync()
+  useSwipeBack()
 
   /* Show loading spinner while checking session */
   if (loading) {
@@ -195,6 +197,7 @@ function AppContent() {
           <Route path="/crew/:groupId/vs/:userId" element={<HeadToHeadScreen />} />
           <Route path="/crew/:groupId/member/:userId" element={<MemberProfileScreen />} />
           <Route path="/crew/:groupId/chat" element={<GroupChatScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       ) : (
         <Layout>
@@ -204,6 +207,7 @@ function AppContent() {
             <Route path="/fuel" element={<FuelScreen />} />
             <Route path="/crew" element={<CommunityHomeScreen />} />
             <Route path="/profile" element={<SettingsScreen />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>
       )}

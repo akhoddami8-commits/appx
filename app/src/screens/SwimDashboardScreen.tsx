@@ -272,7 +272,7 @@ export default function SwimDashboardScreen() {
           <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: 10, marginBottom: 12, fontSize: 11, color: '#888', lineHeight: 1.5 }} className={aiSugg.loading ? 'skeleton-shimmer' : ''}>
             💡 {aiSugg.text}
           </div>
-          <button type="button" onClick={() => navigate('/workout/swim')} style={{
+          <button type="button" onClick={() => navigate('/workout/blank')} style={{
             width: '100%', padding: '10px 0', borderRadius: 10, border: 'none',
             background: '#E5383B', color: '#FFFFFF', fontFamily: 'var(--font-mono)',
             fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',

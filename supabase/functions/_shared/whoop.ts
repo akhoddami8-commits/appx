@@ -75,7 +75,7 @@ export async function refreshAccessToken(refreshToken: string) {
 }
 
 export async function whoopFetch(endpoint: string, accessToken: string) {
-  const res = await fetch(`${WHOOP_API_BASE}${endpoint}`, {
+  const res = await fetch(`${WHOOP_API}${endpoint}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!res.ok) {

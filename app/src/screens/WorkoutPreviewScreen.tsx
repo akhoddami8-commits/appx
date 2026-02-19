@@ -32,9 +32,24 @@ export default function WorkoutPreviewScreen() {
 
   if (!template) {
     return (
-      <div style={{ minHeight: '100vh', padding: 20, maxWidth: 480, margin: '0 auto' }}>
-        <button type="button" onClick={() => navigate(-1)} style={backBtn}>←</button>
-        <p style={{ color: '#888888', marginTop: 20 }}>No template found.</p>
+      <div style={{ minHeight: '100vh', padding: 20, maxWidth: 480, margin: '0 auto', animation: 'pageFadeIn 0.3s ease-out' }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+          <button type="button" onClick={() => navigate(-1)} style={backBtn}>←</button>
+          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 14, letterSpacing: 2 }}>WORKOUT PREVIEW</h1>
+        </header>
+        <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+          <div style={{ fontSize: 40, marginBottom: 12 }}>🏋️</div>
+          <p style={{ color: '#888888', marginBottom: 6 }}>No template found.</p>
+          <p style={{ color: '#555', fontSize: 13, marginBottom: 24 }}>Start a blank workout or build a program first.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" onClick={() => { dispatch(startEmptyWorkout()); navigate('/workout/warmup') }} style={{
+              ...startBtn, background: '#22C55E',
+            }}>Start Blank Workout</button>
+            <button type="button" onClick={() => navigate('/programs')} style={{
+              ...startBtn, background: 'transparent', border: '1px solid #1A1A1A', color: '#888',
+            }}>My Programs</button>
+          </div>
+        </div>
       </div>
     )
   }
@@ -74,7 +89,7 @@ export default function WorkoutPreviewScreen() {
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <AddExerciseMenu onDirectory={() => { /* TODO: open picker */ }} />
+        <AddExerciseMenu onDirectory={() => handleStart()} />
       </div>
 
       {/* AI Suggestion */}

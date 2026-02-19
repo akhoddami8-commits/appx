@@ -15,9 +15,12 @@ serve(async (req) => {
       })
     }
 
+    const url = new URL(req.url)
+    const native = url.searchParams.get('native') === '1'
+
     const { clientId, redirectUri } = getWhoopConfig()
 
-    const state = btoa(JSON.stringify({ userId, ts: Date.now() }))
+    const state = btoa(JSON.stringify({ userId, ts: Date.now(), native }))
 
     const params = new URLSearchParams({
       response_type: 'code',

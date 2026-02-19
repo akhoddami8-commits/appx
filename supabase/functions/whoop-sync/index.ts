@@ -48,11 +48,11 @@ serve(async (req) => {
     const today = new Date().toISOString().split('T')[0]
 
     const [cycles, recoveries, sleeps, workouts, bodyMeasurements] = await Promise.all([
-      whoopFetch('/v2/cycle?limit=7', accessToken).catch(() => ({ records: [] })),
-      whoopFetch('/v2/recovery?limit=7', accessToken).catch(() => ({ records: [] })),
-      whoopFetch('/v2/activity/sleep?limit=7', accessToken).catch(() => ({ records: [] })),
-      whoopFetch('/v2/activity/workout?limit=10', accessToken).catch(() => ({ records: [] })),
-      whoopFetch('/v2/user/measurement/body', accessToken).catch(() => null),
+      whoopFetch('/cycle?limit=7', accessToken).catch(() => ({ records: [] })),
+      whoopFetch('/recovery?limit=7', accessToken).catch(() => ({ records: [] })),
+      whoopFetch('/activity/sleep?limit=7', accessToken).catch(() => ({ records: [] })),
+      whoopFetch('/activity/workout?limit=10', accessToken).catch(() => ({ records: [] })),
+      whoopFetch('/user/measurement/body', accessToken).catch(() => null),
     ])
 
     const metrics: Array<{

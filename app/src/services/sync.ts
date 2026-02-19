@@ -18,6 +18,7 @@ export interface UserData {
   profile?: { userProfile: UserProfile; userSettings: UserSettings }
   templates?: WorkoutTemplate[]
   recentWorkouts?: Workout[]
+  activeWorkout?: Workout
   nutrition?: NutritionDay
   recovery?: RecoveryScore
   sleep?: SleepSession
@@ -42,6 +43,7 @@ export async function loadUserData(userId: string): Promise<UserData> {
       profileRes,
       templatesRes,
       workoutsRes,
+      activeWorkoutRes,
       nutritionRes,
       recoveryRes,
       sleepRes,
@@ -52,6 +54,7 @@ export async function loadUserData(userId: string): Promise<UserData> {
       supabase.from('user_profiles').select('*').eq('id', userId).single(),
       supabase.from('workout_templates').select('*').eq('user_id', userId),
       supabase.from('workouts').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('workouts').select('*').eq('user_id', userId).eq('status', 'active').order('started_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('nutrition_days').select('*').eq('user_id', userId).eq('date', today).single(),
       supabase.from('recovery_scores').select('*').eq('user_id', userId).eq('date', today).single(),
       supabase.from('sleep_sessions').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).single(),
@@ -84,9 +87,12 @@ export async function loadUserData(userId: string): Promise<UserData> {
       }))
     }
 
-    // Recent Workouts
+    // Recent Workouts (exclude active so we don't duplicate)
     if (workoutsRes.data && workoutsRes.data.length > 0) {
-      result.recentWorkouts = workoutsRes.data.map(row => ({
+      const activeIds = new Set(activeWorkoutRes.data ? [(activeWorkoutRes.data as any).id] : [])
+      result.recentWorkouts = workoutsRes.data
+        .filter((row: any) => row.status !== 'active' && !activeIds.has(row.id))
+        .map((row: any) => ({
         id: row.id,
         name: row.name,
         type: row.type,
@@ -105,6 +111,34 @@ export async function loadUserData(userId: string): Promise<UserData> {
         notes: row.notes,
         templateId: row.template_id,
       } as Workout))
+    }
+
+    // Active (in-progress) Workout
+    if (activeWorkoutRes.data) {
+      const row = activeWorkoutRes.data as any
+      const startedAt = row.started_at
+      const isStale = startedAt && (Date.now() - new Date(startedAt).getTime() > 24 * 60 * 60 * 1000)
+      if (!isStale) {
+        result.activeWorkout = {
+          id: row.id,
+          name: row.name,
+          type: row.type,
+          status: 'active',
+          startedAt: row.started_at,
+          completedAt: row.completed_at,
+          duration: row.duration,
+          exercises: row.exercises as Workout['exercises'],
+          strainAdded: row.strain_added,
+          caloriesBurned: row.calories_burned,
+          heartRateAvg: row.heart_rate_avg,
+          heartRatePeak: row.heart_rate_peak,
+          aiSummary: row.ai_summary,
+          prAchieved: (row.pr_achieved as Workout['prAchieved']) ?? [],
+          feeling: row.feeling,
+          notes: row.notes,
+          templateId: row.template_id,
+        } as Workout
+      }
     }
 
     // Nutrition
@@ -150,6 +184,41 @@ export async function loadUserData(userId: string): Promise<UserData> {
 }
 
 /* ── Save Functions ── */
+
+/** Load best (weight, reps) per exercise from user's completed workouts for PR detection */
+export async function loadExerciseBests(userId: string): Promise<Map<string, { weight: number; reps: number }>> {
+  if (!supabase) return new Map()
+  try {
+    const { data } = await supabase
+      .from('workouts')
+      .select('exercises')
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .order('completed_at', { ascending: false })
+      .limit(100)
+    const bests = new Map<string, { weight: number; reps: number }>()
+    for (const row of data ?? []) {
+      const exercises = (row as any).exercises ?? []
+      for (const ex of exercises) {
+        const eid = ex?.exerciseId ?? ex?.exercise?.id
+        if (!eid) continue
+        for (const set of ex.sets ?? []) {
+          if (!set?.completed || set.weight == null || set.reps == null) continue
+          const prev = bests.get(eid)
+          const w = Number(set.weight)
+          const r = Number(set.reps)
+          if (!prev || w > prev.weight || (w === prev.weight && r > prev.reps)) {
+            bests.set(eid, { weight: w, reps: r })
+          }
+        }
+      }
+    }
+    return bests
+  } catch (err) {
+    console.warn('[Sync] loadExerciseBests failed:', err)
+    return new Map()
+  }
+}
 
 export async function saveWorkout(userId: string, workout: Workout) {
   if (!supabase) return
@@ -198,11 +267,15 @@ export async function saveTemplate(userId: string, template: WorkoutTemplate) {
 export async function saveNutrition(userId: string, day: NutritionDay) {
   if (!supabase) return
   try {
-    await supabase.from('nutrition_days').upsert({
-      date: day.date,
-      user_id: userId,
-      data: day,
-    })
+    await supabase.from('nutrition_days').upsert(
+      {
+        date: day.date,
+        user_id: userId,
+        data: day,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'date,user_id' },
+    )
   } catch (err) {
     console.warn('[Sync] saveNutrition failed:', err)
   }
@@ -309,7 +382,7 @@ export async function loadPrograms(userId: string): Promise<any[] | null> {
   try {
     const { data } = await supabase.from('programs').select('*').eq('user_id', userId)
     if (!data || data.length === 0) return null
-    return data.map(row => row.data)
+    return data.map((row: any) => ({ ...row.data, user_id: row.user_id || userId }))
   } catch (err) {
     console.warn('[Sync] loadPrograms failed:', err)
     return null
@@ -335,17 +408,23 @@ function authHeaders(accessToken: string) {
 }
 
 /** Initiate Whoop OAuth — returns the authorization URL to redirect to */
-export async function connectWhoop(accessToken: string): Promise<string | null> {
-  if (!supabase || !SUPABASE_URL) return null
+export async function connectWhoop(accessToken: string, native = false): Promise<{ url: string | null; error?: string }> {
+  if (!supabase || !SUPABASE_URL) return { url: null, error: 'Supabase not configured' }
   try {
-    const res = await fetch(edgeFunctionUrl('whoop-auth'), {
+    const fnUrl = native
+      ? `${edgeFunctionUrl('whoop-auth')}?native=1`
+      : edgeFunctionUrl('whoop-auth')
+    const res = await fetch(fnUrl, {
       headers: authHeaders(accessToken),
     })
     const data = await res.json()
-    return data.url ?? null
+    if (data.error) return { url: null, error: data.error }
+    if (!data.url) return { url: null, error: `No URL returned (status ${res.status})` }
+    return { url: data.url }
   } catch (err) {
-    console.warn('[Sync] connectWhoop failed:', err)
-    return null
+    const msg = err instanceof Error ? err.message : String(err)
+    console.warn('[Sync] connectWhoop failed:', msg)
+    return { url: null, error: msg }
   }
 }
 
@@ -397,6 +476,59 @@ export async function checkWearableConnection(userId: string, provider: string):
     return !!data
   } catch {
     return false
+  }
+}
+
+/** Convert Whoop metrics to RecoveryScore and SleepSession for Redux */
+export function applyWhoopMetricsToRecovery(
+  metrics: NormalizedDataPoint[],
+  dispatch: (action: any) => void,
+  recoveryWebhookReceived: (payload: RecoveryScore) => any,
+  hydrateRecovery: (payload: Partial<{ lastSleep: SleepSession }>) => any,
+) {
+  if (!metrics.length) return
+  const getMetric = (m: string) => {
+    const pts = metrics.filter(x => x.metric === m).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return pts[0]?.value
+  }
+  const today = new Date().toISOString().split('T')[0]
+  const recoveryOverall = getMetric('recovery_score')
+  const hrv = getMetric('heart_rate_variability')
+  const rhr = getMetric('resting_heart_rate')
+  const strain = getMetric('strain')
+  const sleepScore = getMetric('sleep_score')
+  const respiratoryRate = getMetric('respiratory_rate')
+  if (recoveryOverall != null || hrv != null || rhr != null || strain != null || sleepScore != null) {
+    const status: 'green' | 'yellow' | 'red' = (recoveryOverall ?? 0) >= 67 ? 'green' : (recoveryOverall ?? 0) >= 34 ? 'yellow' : 'red'
+    const recommendation = status === 'green' ? 'Green recovery — go hard today.' : status === 'yellow' ? 'Yellow recovery — moderate intensity.' : 'Red recovery — consider active rest.'
+    dispatch(recoveryWebhookReceived({
+      date: today,
+      overall: Math.round(recoveryOverall ?? 0),
+      hrv: hrv ?? 0,
+      restingHR: Math.round(rhr ?? 0),
+      sleepQuality: Math.round(sleepScore ?? 0),
+      previousDayStrain: Math.round((strain ?? 0) * 10) / 10,
+      status,
+      recommendation,
+    }))
+  }
+  if (sleepScore != null) {
+    dispatch(hydrateRecovery({
+      lastSleep: {
+        id: `whoop-sleep-${today}`,
+        date: today,
+        bedtime: '',
+        wakeTime: '',
+        totalDuration: 0,
+        sleepScore: Math.round(sleepScore),
+        stages: [],
+        hrvAvg: hrv ?? 0,
+        restingHR: Math.round(rhr ?? 0),
+        respiratoryRate: Math.round((respiratoryRate ?? 0) * 10) / 10,
+        sleepEfficiency: 0,
+        aiAnalysis: '',
+      },
+    }))
   }
 }
 
