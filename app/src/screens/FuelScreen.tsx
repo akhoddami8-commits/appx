@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
-import { toggleSupplement, addWater, toggleFasting, removeMeal } from '../store/slices/nutritionSlice'
+import { toggleSupplement, addSupplement, removeSupplement, addWater, toggleFasting, removeMeal } from '../store/slices/nutritionSlice'
 import { bumpBodyScore } from '../store/slices/recoverySlice'
 import MacroRings from '../components/MacroRings'
 import FastingTimeline from '../components/FastingTimeline'
@@ -376,6 +376,10 @@ function MicrosSupplements() {
   const dispatch = useAppDispatch()
   const n = useAppSelector(s => s.nutrition.today)
   const recovery = useAppSelector(s => s.recovery.recovery)
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newDosage, setNewDosage] = useState('')
   const suppsTaken = n.supplements.filter(s => s.taken).length
   const suppsTotal = n.supplements.length
   const aiSugg = useAISuggestion({
@@ -384,21 +388,120 @@ function MicrosSupplements() {
     fallback: 'Sleep quality improved 12% on days you hit your magnesium target. You\'ve missed it 3 of the last 5 days — try taking it with dinner tonight.',
   })
 
+  const COLORS = ['#22C55E', '#FBBF24', '#06B6D4', '#8B5CF6', '#EF4444', '#F59E0B', '#EC4899', '#3B82F6']
+
+  const handleAddSupplement = () => {
+    if (!newName.trim()) return
+    const id = `supp-${Date.now()}`
+    const icon = newName.trim().substring(0, 2).toUpperCase()
+    const color = COLORS[n.supplements.length % COLORS.length]
+    dispatch(addSupplement({
+      id, name: newName.trim(), dosage: newDosage.trim() || '—',
+      taken: false, color, icon,
+    }))
+    setNewName('')
+    setNewDosage('')
+    setShowAddForm(false)
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* ── Supplement Stack ── */}
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444444', letterSpacing: 1.5 }}>DAILY STACK</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#22C55E' }}>
-            {suppsTaken}/{suppsTotal}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#22C55E' }}>
+              {suppsTaken}/{suppsTotal}
+            </div>
+            <button type="button" onClick={() => setEditMode(!editMode)} style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              fontFamily: 'var(--font-mono)', fontSize: 10, color: editMode ? '#E5383B' : '#444',
+              letterSpacing: 0.5,
+            }}>
+              {editMode ? 'DONE' : 'EDIT'}
+            </button>
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           {n.supplements.map(s => (
-            <SupplementCard key={s.id} supplement={s} onToggle={() => dispatch(toggleSupplement(s.id))} />
+            <div key={s.id} style={{ position: 'relative' }}>
+              {editMode && (
+                <button type="button" onClick={() => dispatch(removeSupplement(s.id))} style={{
+                  position: 'absolute', top: -4, right: -4, zIndex: 2,
+                  width: 20, height: 20, borderRadius: '50%',
+                  background: '#E5383B', border: '2px solid #000',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer', padding: 0,
+                }}>
+                  <span style={{ color: '#FFF', fontSize: 12, lineHeight: 1, fontWeight: 700 }}>×</span>
+                </button>
+              )}
+              <SupplementCard supplement={s} onToggle={() => !editMode && dispatch(toggleSupplement(s.id))} />
+            </div>
           ))}
+
+          {/* Add button */}
+          <button type="button" onClick={() => setShowAddForm(true)} style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            gap: 6, padding: '12px 6px', borderRadius: 12, cursor: 'pointer',
+            background: 'transparent', minHeight: 80,
+            border: '1px dashed rgba(255,255,255,0.08)',
+          }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: '50%', display: 'flex',
+              alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.08)',
+            }}>
+              <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.2)' }}>+</span>
+            </div>
+            <span style={{ fontSize: 10, fontWeight: 600, color: 'rgba(255,255,255,0.2)' }}>Add</span>
+          </button>
         </div>
+
+        {/* Add Supplement Form */}
+        {showAddForm && (
+          <div style={{
+            marginTop: 12, padding: 14, borderRadius: 12,
+            background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+          }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#666', letterSpacing: 1, marginBottom: 10 }}>ADD SUPPLEMENT</div>
+            <input
+              type="text" value={newName} onChange={e => setNewName(e.target.value)}
+              placeholder="Name (e.g. Creatine)"
+              autoFocus
+              style={{
+                width: '100%', boxSizing: 'border-box', padding: '10px 12px', marginBottom: 8,
+                borderRadius: 10, border: '1px solid rgba(255,255,255,0.08)',
+                background: 'rgba(255,255,255,0.03)', color: '#FFF', fontSize: 14,
+                fontFamily: 'var(--font-sans)', outline: 'none',
+              }}
+            />
+            <input
+              type="text" value={newDosage} onChange={e => setNewDosage(e.target.value)}
+              placeholder="Dosage (e.g. 5g, 2000 IU)"
+              style={{
+                width: '100%', boxSizing: 'border-box', padding: '10px 12px', marginBottom: 12,
+                borderRadius: 10, border: '1px solid rgba(255,255,255,0.08)',
+                background: 'rgba(255,255,255,0.03)', color: '#FFF', fontSize: 14,
+                fontFamily: 'var(--font-mono)', outline: 'none',
+              }}
+            />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={() => { setShowAddForm(false); setNewName(''); setNewDosage('') }} style={{
+                flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
+                background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)',
+                fontSize: 13, fontWeight: 600,
+              }}>Cancel</button>
+              <button type="button" onClick={handleAddSupplement} disabled={!newName.trim()} style={{
+                flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
+                background: newName.trim() ? '#FFF' : 'rgba(255,255,255,0.06)',
+                color: newName.trim() ? '#000' : 'rgba(255,255,255,0.2)',
+                fontSize: 13, fontWeight: 600, transition: 'all 0.15s',
+              }}>Add</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Hydration ── */}

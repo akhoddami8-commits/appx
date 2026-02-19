@@ -17,6 +17,8 @@ import {
   saveProgram,
   loadPrograms,
   postActivityFeed,
+  loadWearableData,
+  checkWearableConnection,
 } from '../services/sync'
 import { hydrateWorkout } from '../store/slices/workoutSlice'
 import { hydratePrograms } from '../store/slices/programSlice'
@@ -24,7 +26,7 @@ import { hydrateRecovery, bumpBodyScore } from '../store/slices/recoverySlice'
 import { hydrateNutrition } from '../store/slices/nutritionSlice'
 import { hydrateMission, updateMissionProgress } from '../store/slices/missionSlice'
 import { hydrateUI, setHydrated } from '../store/slices/uiSlice'
-import { hydrateWearable } from '../store/slices/wearableSlice'
+import { hydrateWearable, syncComplete } from '../store/slices/wearableSlice'
 import { hydrateCommunity } from '../store/slices/communitySlice'
 import type { Group, GroupMember, Challenge, ChallengeParticipant, ActivityItem, ChatMessage } from '../store/slices/communitySlice'
 
@@ -151,6 +153,50 @@ export function useSync() {
         dispatch(hydratePrograms(progs))
       }
     })
+
+    // Load wearable data if any provider is connected
+    loadWearableData(user.id).then(metrics => {
+      if (metrics.length > 0) {
+        dispatch(hydrateWearable({ metrics }))
+      }
+    })
+
+    // Check for connected wearable devices and hydrate device list
+    checkWearableConnection(user.id, 'whoop').then(connected => {
+      if (connected) {
+        dispatch(hydrateWearable({
+          devices: [{
+            id: 'whoop-4', source: 'whoop', deviceName: 'WHOOP 4.0',
+            connectedAt: new Date().toISOString(),
+            lastSyncAt: new Date().toISOString(),
+            status: 'connected',
+          }],
+        }))
+      }
+    })
+
+    // Auto-sync Apple Health if running in native Capacitor shell
+    try {
+      if ((window as any).Capacitor?.isNativePlatform?.()) {
+        import('../services/healthkit').then(async ({ syncHealthKitToSupabase }) => {
+          const { supabase: sb } = await import('../services/supabase')
+          const metrics = await syncHealthKitToSupabase(user.id, sb)
+          if (metrics.length > 0) {
+            dispatch(syncComplete(metrics))
+            dispatch(hydrateWearable({
+              devices: [{
+                id: 'apple-health', source: 'apple_watch', deviceName: 'Apple Watch',
+                connectedAt: new Date().toISOString(),
+                lastSyncAt: new Date().toISOString(),
+                status: 'connected',
+              }],
+            }))
+          }
+        }).catch(() => {})
+      }
+    } catch {
+      // Not in native context
+    }
 
     // Community data (loaded separately)
     loadCommunityData(user.id).then(cd => {

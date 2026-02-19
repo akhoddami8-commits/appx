@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import type { NutritionDay, Meal } from '../../types'
+import type { NutritionDay, Meal, Supplement } from '../../types'
 
 export interface ScanItem {
   name: string
@@ -34,7 +34,14 @@ const emptyNutritionDay: NutritionDay = {
   waterTarget: 8,
   ringPercentage: 0,
   meals: [],
-  supplements: [],
+  supplements: [
+    { id: 'supp-1', name: 'Creatine', dosage: '5g', taken: false, color: '#22C55E', icon: 'C' },
+    { id: 'supp-2', name: 'Vitamin D', dosage: '2000 IU', taken: false, color: '#FBBF24', icon: 'D' },
+    { id: 'supp-3', name: 'Fish Oil', dosage: '1000mg', taken: false, color: '#06B6D4', icon: 'O' },
+    { id: 'supp-4', name: 'Magnesium', dosage: '400mg', taken: false, color: '#8B5CF6', icon: 'Mg' },
+    { id: 'supp-5', name: 'Iron', dosage: '18mg', taken: false, color: '#EF4444', icon: 'Fe' },
+    { id: 'supp-6', name: 'Zinc', dosage: '15mg', taken: false, color: '#F59E0B', icon: 'Zn' },
+  ],
   fastingWindow: { protocol: '16:8', fastStartHour: 20, fastEndHour: 12, isCurrentlyEating: true },
   microNutrients: [
     { id: 'fiber', name: 'Fiber', current: 0, target: 30, unit: 'g', color: '#22C55E' },
@@ -130,6 +137,12 @@ const nutritionSlice = createSlice({
         }
       }
     },
+    addSupplement(state, action: PayloadAction<Supplement>) {
+      state.today.supplements.push(action.payload)
+    },
+    removeSupplement(state, action: PayloadAction<string>) {
+      state.today.supplements = state.today.supplements.filter(s => s.id !== action.payload)
+    },
     addWater(state, action: PayloadAction<number>) {
       state.today.waterIntake = Math.min(
         state.today.waterTarget * 1.5,
@@ -159,5 +172,5 @@ const nutritionSlice = createSlice({
   },
 })
 
-export const { logMeal, removeMeal, toggleSupplement, addWater, toggleFasting, hydrateNutrition, setScanResults, clearScanResults, adjustScanItem } = nutritionSlice.actions
+export const { logMeal, removeMeal, toggleSupplement, addSupplement, removeSupplement, addWater, toggleFasting, hydrateNutrition, setScanResults, clearScanResults, adjustScanItem } = nutritionSlice.actions
 export default nutritionSlice.reducer

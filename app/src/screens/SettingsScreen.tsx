@@ -1,13 +1,18 @@
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '../store'
 import { updateDisplayName, updateUnits, updateRestTimer, updateAITone, toggleNotification } from '../store/slices/uiSlice'
+import { hydrateWearable, syncComplete } from '../store/slices/wearableSlice'
 import { useToast, ToastContainer } from '../components/Toast'
 import { useAuth } from '../contexts/AuthContext'
+import { connectWhoop, disconnectWhoop, syncWhoop, checkWearableConnection } from '../services/sync'
+import { supabase } from '../services/supabase'
+import { isNativePlatform, requestHealthKitPermissions, syncHealthKitToSupabase } from '../services/healthkit'
 
 const allDevices = [
   { id: 'whoop', name: 'WHOOP 4.0', source: 'whoop', available: true },
   { id: 'oura', name: 'Oura Ring', source: 'oura', available: false },
-  { id: 'apple', name: 'Apple Watch', source: 'apple_watch', available: false },
+  { id: 'apple', name: 'Apple Watch', source: 'apple_watch', available: true },
   { id: 'garmin', name: 'Garmin', source: 'garmin', available: false },
   { id: 'fitbit', name: 'Fitbit', source: 'fitbit', available: false },
 ]
@@ -15,14 +20,128 @@ const allDevices = [
 export default function SettingsScreen() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
-  const { signOut, isOffline } = useAuth()
+  const { signOut, isOffline, user } = useAuth()
   const profile = useAppSelector(s => s.ui.userProfile)
   const settings = useAppSelector(s => s.ui.userSettings)
   const devices = useAppSelector(s => s.wearable.devices)
   const nutrition = useAppSelector(s => s.nutrition.today)
+  const [searchParams] = useSearchParams()
+  const [connectingDevice, setConnectingDevice] = useState<string | null>(null)
+  const [whoopConnected, setWhoopConnected] = useState(false)
+  const [appleHealthConnected, setAppleHealthConnected] = useState(false)
+  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null)
+  const isNative = isNativePlatform()
 
   const connectedIds = devices.map(d => d.source)
   const toast = useToast()
+
+  // Check Whoop connection status on mount
+  useEffect(() => {
+    if (!user) return
+    checkWearableConnection(user.id, 'whoop').then(connected => {
+      setWhoopConnected(connected)
+    })
+  }, [user])
+
+  // Handle OAuth callback params
+  useEffect(() => {
+    const whoopStatus = searchParams.get('whoop')
+    const error = searchParams.get('error')
+    if (whoopStatus === 'connected') {
+      setWhoopConnected(true)
+      toast.show('Whoop connected! Syncing data...', 'success')
+      handleSyncWhoop()
+    } else if (error) {
+      toast.show(`Connection failed: ${error}`, 'error')
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+
+  const handleConnectWhoop = useCallback(async () => {
+    if (!supabase) return
+    setConnectingDevice('whoop')
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) { toast.show('Not logged in', 'error'); return }
+      const url = await connectWhoop(token)
+      if (url) {
+        window.open(url, '_blank', 'width=600,height=700')
+      } else {
+        toast.show('Could not start Whoop connection', 'error')
+      }
+    } finally {
+      setConnectingDevice(null)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const handleDisconnectWhoop = useCallback(async () => {
+    if (!supabase) return
+    setConnectingDevice('whoop')
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) return
+      const ok = await disconnectWhoop(token)
+      if (ok) {
+        setWhoopConnected(false)
+        dispatch(hydrateWearable({ devices: [], metrics: [] }))
+        toast.show('Whoop disconnected', 'success')
+      }
+    } finally {
+      setConnectingDevice(null)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch])
+
+  const handleSyncWhoop = useCallback(async () => {
+    if (!supabase) return
+    try {
+      const session = await supabase.auth.getSession()
+      const token = session.data.session?.access_token
+      if (!token) return
+      const metrics = await syncWhoop(token)
+      if (metrics && metrics.length > 0) {
+        dispatch(syncComplete(metrics))
+        dispatch(hydrateWearable({
+          devices: [{ id: 'whoop-4', source: 'whoop', deviceName: 'WHOOP 4.0', connectedAt: new Date().toISOString(), lastSyncAt: new Date().toISOString(), status: 'connected' }],
+        }))
+        setLastSyncTime(new Date().toLocaleTimeString())
+        toast.show(`Synced ${metrics.length} metrics from Whoop`, 'success')
+      }
+    } catch (err) {
+      console.warn('Whoop sync failed:', err)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch])
+
+  const handleConnectAppleHealth = useCallback(async () => {
+    setConnectingDevice('apple_watch')
+    try {
+      const granted = await requestHealthKitPermissions()
+      if (granted) {
+        setAppleHealthConnected(true)
+        toast.show('Apple Health connected! Syncing...', 'success')
+        const metrics = await syncHealthKitToSupabase(user?.id ?? '', supabase)
+        if (metrics.length > 0) {
+          dispatch(syncComplete(metrics))
+          dispatch(hydrateWearable({
+            devices: [
+              ...devices,
+              { id: 'apple-health', source: 'apple_watch', deviceName: 'Apple Watch', connectedAt: new Date().toISOString(), lastSyncAt: new Date().toISOString(), status: 'connected' },
+            ],
+          }))
+          toast.show(`Synced ${metrics.length} metrics from Apple Health`, 'success')
+        }
+      } else {
+        toast.show('HealthKit permissions denied', 'error')
+      }
+    } finally {
+      setConnectingDevice(null)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, devices, dispatch])
 
   return (
     <div style={{ minHeight: '100vh', padding: 20, paddingBottom: 40, animation: 'pageSlideUp 0.3s ease-out' }}>
@@ -48,17 +167,43 @@ export default function SettingsScreen() {
       {/* Wearable Connections */}
       <Section title="Wearable Connections">
         {allDevices.map(d => {
-          const isConnected = connectedIds.includes(d.source as 'whoop' | 'oura' | 'apple_watch' | 'garmin' | 'fitbit')
+          const isConnected = d.source === 'whoop' ? whoopConnected : d.source === 'apple_watch' ? appleHealthConnected : connectedIds.includes(d.source as any)
+          const isConnecting = connectingDevice === d.source
           return (
             <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #1A1A1A' }}>
               <div>
                 <div style={{ fontWeight: 500 }}>{d.name}</div>
-                {isConnected && <div style={{ fontSize: 10, color: '#22C55E', fontFamily: 'var(--font-mono)' }}>Connected</div>}
+                {isConnected && (
+                  <div style={{ fontSize: 10, color: '#22C55E', fontFamily: 'var(--font-mono)' }}>
+                    Connected{lastSyncTime && d.source === 'whoop' ? ` · Last sync ${lastSyncTime}` : ''}
+                  </div>
+                )}
               </div>
               {isConnected ? (
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#22C55E' }} />
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  {d.source === 'whoop' && (
+                    <>
+                      <button type="button" onClick={handleSyncWhoop} style={{ ...connectBtn, color: '#3B82F6', borderColor: 'rgba(59,130,246,0.3)' }}>Sync</button>
+                      <button type="button" onClick={handleDisconnectWhoop} style={{ ...connectBtn, color: '#E5383B', borderColor: 'rgba(229,56,59,0.3)' }}>Disconnect</button>
+                    </>
+                  )}
+                  {d.source !== 'whoop' && <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#22C55E' }} />}
+                </div>
               ) : d.available ? (
-                <button type="button" style={connectBtn}>+ Connect</button>
+                <button
+                  type="button"
+                  disabled={isConnecting}
+                  onClick={() => {
+                    if (d.source === 'whoop') handleConnectWhoop()
+                    else if (d.source === 'apple_watch') {
+                      if (isNative) handleConnectAppleHealth()
+                      else toast.show('Apple Health requires the native iOS app', 'info')
+                    }
+                  }}
+                  style={{ ...connectBtn, opacity: isConnecting ? 0.5 : 1 }}
+                >
+                  {isConnecting ? 'Connecting...' : '+ Connect'}
+                </button>
               ) : (
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444444', padding: '2px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: 4 }}>Coming Soon</span>
               )}

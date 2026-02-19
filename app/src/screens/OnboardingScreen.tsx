@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useAppDispatch } from '../store'
 import { hydrateUI } from '../store/slices/uiSlice'
 import { hydrateNutrition } from '../store/slices/nutritionSlice'
+import { hydrateWearable, syncComplete } from '../store/slices/wearableSlice'
 import { useAuth } from '../contexts/AuthContext'
 import { saveProfile } from '../services/sync'
-import { isSupabaseAvailable } from '../services/supabase'
+import { isSupabaseAvailable, supabase } from '../services/supabase'
+import { isNativePlatform, requestHealthKitPermissions, syncHealthKitToSupabase } from '../services/healthkit'
 
 const GOALS = [
   { id: 'lose_weight', label: 'Lose Weight', emoji: '🔥' },
@@ -169,8 +171,41 @@ export default function OnboardingScreen({ onComplete }: Props) {
               Do you use a wearable?
             </div>
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.35)', marginBottom: 32 }}>
-              This shows next to your name in group leaderboards.
+              {isNativePlatform()
+                ? 'Select your wearable to connect. Apple Health can sync automatically.'
+                : 'This shows next to your name in group leaderboards.'}
             </div>
+
+            {isNativePlatform() && (
+              <div
+                onClick={async () => {
+                  setWearable('apple_watch')
+                  const granted = await requestHealthKitPermissions()
+                  if (granted && user) {
+                    const metrics = await syncHealthKitToSupabase(user.id, supabase)
+                    if (metrics.length > 0) {
+                      dispatch(syncComplete(metrics))
+                      dispatch(hydrateWearable({
+                        devices: [{ id: 'apple-health', source: 'apple_watch', deviceName: 'Apple Watch', connectedAt: new Date().toISOString(), lastSyncAt: new Date().toISOString(), status: 'connected' }],
+                      }))
+                    }
+                  }
+                }}
+                style={{
+                  padding: '16px 20px', borderRadius: 14, cursor: 'pointer', marginBottom: 16,
+                  background: wearable === 'apple_watch' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
+                  border: wearable === 'apple_watch' ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(255,255,255,0.06)',
+                  display: 'flex', alignItems: 'center', gap: 14,
+                }}
+              >
+                <span style={{ fontSize: 22 }}>⌚</span>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: '#FFF' }}>Connect Apple Health</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>Sync heart rate, sleep, workouts, and more</div>
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {WEARABLES.map(w => (
                 <div key={w.id} onClick={() => setWearable(w.id)} style={{

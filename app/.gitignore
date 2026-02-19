@@ -3,3 +3,8 @@ dist
 .env
 .env.local
 .env.*.local
+
+# Capacitor native builds
+ios/App/Pods
+ios/App/App/public
+ios/App/capacitor.config.json

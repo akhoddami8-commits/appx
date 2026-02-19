@@ -317,6 +317,162 @@ export async function loadPrograms(userId: string): Promise<any[] | null> {
 }
 
 /* ═══════════════════════════════════════════════════════
+   Wearable Integration
+   ═══════════════════════════════════════════════════════ */
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
+
+function edgeFunctionUrl(name: string): string {
+  return `${SUPABASE_URL}/functions/v1/${name}`
+}
+
+function authHeaders(accessToken: string) {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+    apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+  }
+}
+
+/** Initiate Whoop OAuth — returns the authorization URL to redirect to */
+export async function connectWhoop(accessToken: string): Promise<string | null> {
+  if (!supabase || !SUPABASE_URL) return null
+  try {
+    const res = await fetch(edgeFunctionUrl('whoop-auth'), {
+      headers: authHeaders(accessToken),
+    })
+    const data = await res.json()
+    return data.url ?? null
+  } catch (err) {
+    console.warn('[Sync] connectWhoop failed:', err)
+    return null
+  }
+}
+
+/** Trigger a full sync of Whoop data — returns normalized metrics */
+export async function syncWhoop(accessToken: string): Promise<NormalizedDataPoint[] | null> {
+  if (!supabase || !SUPABASE_URL) return null
+  try {
+    const res = await fetch(edgeFunctionUrl('whoop-sync'), {
+      method: 'POST',
+      headers: authHeaders(accessToken),
+    })
+    const data = await res.json()
+    if (data.metrics) {
+      return data.metrics as NormalizedDataPoint[]
+    }
+    return null
+  } catch (err) {
+    console.warn('[Sync] syncWhoop failed:', err)
+    return null
+  }
+}
+
+/** Disconnect Whoop — revokes token and deletes stored data */
+export async function disconnectWhoop(accessToken: string): Promise<boolean> {
+  if (!supabase || !SUPABASE_URL) return false
+  try {
+    const res = await fetch(edgeFunctionUrl('whoop-disconnect'), {
+      method: 'POST',
+      headers: authHeaders(accessToken),
+    })
+    const data = await res.json()
+    return !!data.ok
+  } catch (err) {
+    console.warn('[Sync] disconnectWhoop failed:', err)
+    return false
+  }
+}
+
+/** Check if a wearable provider is connected */
+export async function checkWearableConnection(userId: string, provider: string): Promise<boolean> {
+  if (!supabase) return false
+  try {
+    const { data } = await supabase
+      .from('device_connections')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('provider', provider)
+      .single()
+    return !!data
+  } catch {
+    return false
+  }
+}
+
+/** Load wearable sync data (metrics stored from last sync) */
+export async function loadWearableData(userId: string): Promise<NormalizedDataPoint[]> {
+  if (!supabase) return []
+  try {
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0]
+
+    const { data } = await supabase
+      .from('wearable_syncs')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('date', weekAgo)
+      .order('date', { ascending: false })
+
+    if (!data || data.length === 0) return []
+
+    // Extract the most recent metrics from the latest sync entries
+    const metrics: NormalizedDataPoint[] = []
+    const seen = new Set<string>()
+
+    for (const row of data) {
+      const rawData = row.data as Record<string, any>
+      if (!rawData?.score) continue
+
+      if (row.sync_type === 'recovery' && rawData.score) {
+        addMetric(metrics, seen, 'whoop', 'recovery_score', rawData.score.recovery_score, '%', row.date)
+        addMetric(metrics, seen, 'whoop', 'heart_rate_variability', Math.round(rawData.score.hrv_rmssd_milli * 10) / 10, 'ms', row.date)
+        addMetric(metrics, seen, 'whoop', 'resting_heart_rate', rawData.score.resting_heart_rate, 'bpm', row.date)
+        if (rawData.score.spo2_percentage) {
+          addMetric(metrics, seen, 'whoop', 'blood_oxygen', rawData.score.spo2_percentage, '%', row.date)
+        }
+        if (rawData.score.skin_temp_celsius) {
+          addMetric(metrics, seen, 'whoop', 'skin_temperature', rawData.score.skin_temp_celsius, '°C', row.date)
+        }
+      }
+
+      if (row.sync_type === 'cycle' && rawData.score) {
+        addMetric(metrics, seen, 'whoop', 'strain', Math.round(rawData.score.strain * 10) / 10, '', row.date)
+        addMetric(metrics, seen, 'whoop', 'heart_rate', rawData.score.average_heart_rate, 'bpm', row.date)
+        addMetric(metrics, seen, 'whoop', 'calories_total', Math.round(rawData.score.kilojoule / 4.184), 'kcal', row.date)
+      }
+
+      if (row.sync_type === 'sleep' && rawData.score) {
+        addMetric(metrics, seen, 'whoop', 'sleep_score', rawData.score.sleep_performance_percentage, '%', row.date)
+        addMetric(metrics, seen, 'whoop', 'respiratory_rate', Math.round(rawData.score.respiratory_rate * 10) / 10, 'breaths/min', row.date)
+      }
+    }
+
+    return metrics
+  } catch (err) {
+    console.warn('[Sync] loadWearableData failed:', err)
+    return []
+  }
+}
+
+function addMetric(
+  metrics: NormalizedDataPoint[], seen: Set<string>,
+  source: string, metric: string, value: number, unit: string, date: string,
+) {
+  const key = `${source}-${metric}`
+  if (seen.has(key) || value == null) return
+  seen.add(key)
+  metrics.push({
+    id: `${key}-${date}`,
+    source: source as any,
+    metric: metric as any,
+    value,
+    unit,
+    timestamp: `${date}T00:00:00Z`,
+    confidence: 100,
+  })
+}
+
+/* ═══════════════════════════════════════════════════════
    Community Sync
    ═══════════════════════════════════════════════════════ */
 

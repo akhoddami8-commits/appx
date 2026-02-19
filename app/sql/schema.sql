@@ -154,6 +154,34 @@ CREATE TABLE IF NOT EXISTS programs (
   PRIMARY KEY (id, user_id)
 );
 
+-- ── Wearable OAuth & Sync Tables ──
+
+CREATE TABLE IF NOT EXISTS device_connections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  access_token TEXT NOT NULL,
+  refresh_token TEXT,
+  token_expires_at TIMESTAMPTZ,
+  provider_user_id TEXT,
+  scopes TEXT[] NOT NULL DEFAULT '{}',
+  connected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_synced_at TIMESTAMPTZ,
+  UNIQUE(user_id, provider)
+);
+
+CREATE TABLE IF NOT EXISTS wearable_syncs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  sync_type TEXT NOT NULL,
+  date TEXT NOT NULL,
+  data JSONB NOT NULL DEFAULT '{}',
+  provider_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, provider, sync_type, date)
+);
+
 -- ── Community Tables ──
 
 CREATE TABLE IF NOT EXISTS groups (
@@ -253,6 +281,12 @@ CREATE POLICY "devices_own" ON connected_devices FOR ALL USING (auth.uid() = use
 CREATE POLICY "perfect_day_own" ON perfect_day_history FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "programs_own" ON programs FOR ALL USING (auth.uid() = user_id);
 
+-- Wearable tables RLS
+ALTER TABLE device_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wearable_syncs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "dc_own" ON device_connections FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "ws_own" ON wearable_syncs FOR ALL USING (auth.uid() = user_id);
+
 -- Community RLS
 ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE group_members ENABLE ROW LEVEL SECURITY;
@@ -315,3 +349,5 @@ CREATE INDEX IF NOT EXISTS idx_groups_invite ON groups(invite_code);
 CREATE INDEX IF NOT EXISTS idx_challenges_group ON challenges(group_id);
 CREATE INDEX IF NOT EXISTS idx_feed_group ON activity_feed(group_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_group ON group_messages(group_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_dc_user ON device_connections(user_id);
+CREATE INDEX IF NOT EXISTS idx_ws_user_date ON wearable_syncs(user_id, provider, date);

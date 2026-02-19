@@ -1,0 +1,5 @@
+[project]
+id = "qklmkjmtdgkvdxbcoeyn"
+
+[functions]
+verify_jwt = false
