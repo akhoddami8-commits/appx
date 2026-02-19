@@ -122,6 +122,7 @@ export default function TrainScreen() {
   const templates = useAppSelector(s => s.workout.templates)
   const active = useAppSelector(s => s.workout.activeWorkout)
   const mission = useAppSelector(s => s.mission.active)
+  const activeProgram = useAppSelector(s => s.program.activeProgram)
 
   const [activePill, setActivePill] = useState('All')
   const [showFAB, setShowFAB] = useState(false)
@@ -330,7 +331,7 @@ export default function TrainScreen() {
       </div>
 
       {timeRange ? (
-        <HistoricalView range={timeRange} />
+        <HistoricalView range={timeRange} recentWorkouts={recentWorkouts} />
       ) : (
         <TodayView
           active={active}
@@ -357,6 +358,7 @@ export default function TrainScreen() {
           weekStats={weekStats}
           lastWeekStats={lastWeekStats}
           mission={mission}
+          activeProgram={activeProgram}
         />
       )}
 
@@ -562,7 +564,7 @@ function TodayView({
   zoneMin, zoneMax, bodyScore, bodyScoreColor, readinessLabel,
   sleepFormatted, eatenFormatted, waterFormatted,
   liveZone, hrZones, hasActiveWorkout,
-  activePill, setActivePill, sections, weekStats, lastWeekStats, mission,
+  activePill, setActivePill, sections, weekStats, lastWeekStats, mission, activeProgram,
 }: {
   active: any; navigate: any; strainCurrent: number; strainTarget: number; strainPct: number; remainColor: string; strainRemaining: string
   zoneMin: number; zoneMax: number
@@ -575,9 +577,52 @@ function TodayView({
   weekStats: { totalSessions: number; totalStrain: string }
   lastWeekStats: { totalSessions: number; totalStrain: string }
   mission: Mission | null
+  activeProgram: { id: string; name: string; current_week: number; rotation_days: number; days: { day_number: number; name: string }[] } | null
 }) {
   return (
     <div>
+      {/* Active Program (separate from quick-start) */}
+      {activeProgram && (
+        <div
+          onClick={() => navigate('/programs')}
+          style={{
+            ...C,
+            marginBottom: 12,
+            borderLeft: '4px solid #E5383B',
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#888', letterSpacing: 2, marginBottom: 4 }}>ACTIVE PROGRAM</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: '#FFFFFF', marginBottom: 6 }}>{activeProgram.name}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{
+              fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 700, color: '#E5383B',
+              background: 'rgba(229,56,59,0.12)', border: '1px solid rgba(229,56,59,0.3)', borderRadius: 8, padding: '6px 12px',
+            }}>
+              Week {activeProgram.current_week}
+            </span>
+            {(() => {
+              const dow = (new Date().getDay() + 6) % 7
+              const currentDayNum = (dow % activeProgram.rotation_days) + 1
+              const dayInfo = activeProgram.days.find((d: { day_number: number; name: string }) => d.day_number === currentDayNum)
+              return (
+                <>
+                  <span style={{
+                    fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 700, color: '#FFFFFF',
+                    background: 'rgba(255,255,255,0.06)', border: '1px solid #333', borderRadius: 8, padding: '6px 12px',
+                  }}>
+                    Day {currentDayNum}{dayInfo ? ` — ${dayInfo.name}` : ''}
+                  </span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#444' }}>
+                    {activeProgram.rotation_days}-day split
+                  </span>
+                </>
+              )
+            })()}
+          </div>
+        </div>
+      )}
+
       {/* Active workout banner */}
       {active && (
         <div onClick={() => navigate('/workout/active')} style={{
@@ -702,6 +747,13 @@ function TodayView({
         ))}
       </div>
 
+      {/* Section divider when we have active program */}
+      {activeProgram && (
+        <div style={{ marginTop: 20, marginBottom: 8, paddingTop: 16, borderTop: '1px solid #1A1A1A' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#666', letterSpacing: 2, marginBottom: 8 }}>QUICK START</div>
+        </div>
+      )}
+
       {/* Filter Pills */}
       <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 16, paddingBottom: 4, scrollbarWidth: 'none' }}>
         {PILLS.map(p => (
@@ -742,39 +794,129 @@ function TodayView({
 }
 
 /* ═══ HISTORICAL VIEW ═══ */
-function HistoricalView({ range }: { range: string }) {
+function HistoricalView({ range, recentWorkouts }: { range: string; recentWorkouts: Workout[] }) {
   const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-  // 5-week × 7-day heatmap grid: 0 = rest, 1 = light, 2 = moderate, 3 = hard
-  const heatmap = [
-    [0,3,0,2,0,1,0], [2,0,3,0,2,0,1], [3,2,0,3,0,2,0], [0,2,3,0,3,0,1], [1,0,2,0,0,0,0],
-  ]
   const heatColors = ['#111111', 'rgba(34,197,94,0.2)', 'rgba(34,197,94,0.45)', '#22C55E']
-  const todayCell = { week: 4, day: 2 } // Wednesday of week 5
 
-  // Cumulative strain data
-  const strainByDay = [2.1, 8.4, 12.2, 12.2, 12.2, 17.8, 17.8, 17.8, 24.1, 24.1, 28.6, 28.6, 28.6, 35.2, 35.2, 38.4, 38.4, 42.8, 42.8, 42.8, 48.6, 48.6, 52.1, 52.1, 52.1, 58.2, 58.2, 62.4]
-  const maxStrain = 70
-  const lastPt = strainByDay[strainByDay.length - 1]
-  const lastX = (strainByDay.length - 1) * 12
+  const now = new Date()
+  const rangeDays = range === 'Wk' ? 7 : range === 'Mo' ? 35 : range === '6M' ? 180 : 365
+  const startDate = new Date(now)
+  startDate.setDate(startDate.getDate() - rangeDays)
+  startDate.setHours(0, 0, 0, 0)
+
+  const workoutsInRange = useMemo(() => {
+    return recentWorkouts.filter(w => {
+      const d = w.completedAt || w.startedAt
+      if (!d) return false
+      const t = new Date(d).getTime()
+      return t >= startDate.getTime() && t <= now.getTime()
+    })
+  }, [recentWorkouts, startDate, range])
+
+  const hasData = workoutsInRange.length > 0
+
+  const { heatmap, todayCell } = useMemo(() => {
+    const weeks = range === 'Wk' ? 1 : range === 'Mo' ? 5 : range === '6M' ? 26 : 53
+    const grid: number[][] = Array.from({ length: weeks }, () => Array(7).fill(0))
+    const workoutByDate = new Map<string, Workout[]>()
+    workoutsInRange.forEach(w => {
+      const d = w.completedAt || w.startedAt
+      if (!d) return
+      const key = d.split('T')[0]
+      if (!workoutByDate.has(key)) workoutByDate.set(key, [])
+      workoutByDate.get(key)!.push(w)
+    })
+    const mon = new Date(startDate)
+    mon.setDate(mon.getDate() - (mon.getDay() === 0 ? 6 : mon.getDay() - 1))
+    mon.setHours(0, 0, 0, 0)
+    for (let wi = 0; wi < weeks; wi++) {
+      for (let di = 0; di < 7; di++) {
+        const d = new Date(mon)
+        d.setDate(mon.getDate() + wi * 7 + di)
+        const key = d.toISOString().split('T')[0]
+        const ws = workoutByDate.get(key)
+        if (ws && ws.length > 0) {
+          const maxStrain = Math.max(...ws.map(w => w.strainAdded || 0))
+          grid[wi][di] = maxStrain >= 8 ? 3 : maxStrain >= 4 ? 2 : maxStrain > 0 ? 1 : 0
+        }
+      }
+    }
+    const today = new Date()
+    const todayWeek = Math.floor((today.getTime() - mon.getTime()) / (7 * 86400000))
+    const todayDay = today.getDay() === 0 ? 6 : today.getDay() - 1
+    return { heatmap: grid, todayCell: { week: Math.min(todayWeek, weeks - 1), day: todayDay } }
+  }, [workoutsInRange, range, startDate])
+
+  const { strainByDay, volumeByDay, periodStats } = useMemo(() => {
+    const dailyStrain: Record<string, number> = {}
+    const dailyVolume: Record<string, number> = {}
+    workoutsInRange.forEach(w => {
+      const key = (w.completedAt || w.startedAt || '').split('T')[0]
+      if (!key) return
+      dailyStrain[key] = (dailyStrain[key] || 0) + (w.strainAdded || 0)
+      dailyVolume[key] = (dailyVolume[key] || 0) + w.exercises.reduce((s, ex) =>
+        s + ex.sets.filter(set => set.completed).reduce((v, set) => v + (set.weight || 0) * (set.reps || 0), 0), 0
+      )
+    })
+    const strainByDay: number[] = []
+    const volumeByDay: number[] = []
+    let cumS = 0
+    let cumV = 0
+    for (let i = 0; i <= rangeDays; i++) {
+      const d = new Date(startDate)
+      d.setDate(d.getDate() + i)
+      const key = d.toISOString().split('T')[0]
+      cumS += dailyStrain[key] || 0
+      cumV += dailyVolume[key] || 0
+      strainByDay.push(cumS)
+      volumeByDay.push(cumV)
+    }
+    const totalDuration = workoutsInRange.reduce((s, w) => s + (w.duration || 0), 0)
+    const totalStrain = workoutsInRange.reduce((s, w) => s + (w.strainAdded || 0), 0)
+    const prCount = workoutsInRange.reduce((s, w) => s + (w.prAchieved?.length || 0), 0)
+    const periodStats = [
+      { l: 'Sessions', v: String(workoutsInRange.length), c: '#FFFFFF' },
+      { l: 'Strain', v: totalStrain.toFixed(1), c: '#E5383B' },
+      { l: 'Duration', v: `${Math.floor(totalDuration / 60)}h ${String(Math.round(totalDuration % 60)).padStart(2, '0')}m`, c: '#FFFFFF' },
+      { l: 'PRs', v: String(prCount), c: '#22C55E' },
+    ]
+    return { strainByDay, volumeByDay, periodStats }
+  }, [workoutsInRange, rangeDays, startDate])
+
+  const milestones = useMemo(() => {
+    const prs: { label: string; date: string; dateKey: string; icon: string }[] = []
+    workoutsInRange.forEach(w => {
+      const d = w.completedAt || w.startedAt || ''
+      const dateStr = d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
+      ;(w.prAchieved || []).forEach(pr => {
+        prs.push({ label: `${pr.exerciseName} — ${pr.value} ${pr.type === 'weight' ? 'lb' : 'rep'}`, date: dateStr, dateKey: d, icon: '🏆' })
+      })
+    })
+    return prs.slice(0, 6).sort((a, b) => (b.dateKey || '').localeCompare(a.dateKey || ''))
+  }, [workoutsInRange])
+
+  const maxStrain = Math.max(1, ...strainByDay)
+  const maxVol = Math.max(1, ...volumeByDay)
+  const lastPt = strainByDay[strainByDay.length - 1] ?? 0
+  const lastVolPt = volumeByDay[volumeByDay.length - 1] ?? 0
+  const chartPoints = strainByDay.length
+  const lastX = Math.max(50, (chartPoints - 1) * 12)
   const lastY = 100 - (lastPt / maxStrain) * 100
-
-  // Cumulative volume data
-  const volumeByDay = [1200, 4800, 6200, 6200, 6200, 12400, 12400, 12400, 18200, 18200, 22600, 22600, 22600, 28800, 28800, 32100, 32100, 36400, 36400, 36400, 40200, 40200, 44100, 44100, 44100, 46800, 46800, 48200]
-  const maxVol = 55000
-  const lastVolPt = volumeByDay[volumeByDay.length - 1]
   const lastVolY = 100 - (lastVolPt / maxVol) * 100
 
-  const dateLabel = range === 'Wk' ? 'This Week' : range === 'Mo' ? 'February 2026' : range === '6M' ? 'Sep 2025 – Feb 2026' : '2025 – 2026'
-  const periodStats = range === 'Wk'
-    ? [{ l: 'Sessions', v: '4', c: '#FFFFFF' }, { l: 'Strain', v: '20.2', c: '#E5383B' }, { l: 'Duration', v: '2h 55m', c: '#FFFFFF' }, { l: 'PRs', v: '1', c: '#22C55E' }]
-    : [{ l: 'Sessions', v: '14', c: '#FFFFFF' }, { l: 'Strain', v: '62.4', c: '#E5383B' }, { l: 'Duration', v: '10h 20m', c: '#FFFFFF' }, { l: 'PRs', v: '3', c: '#22C55E' }]
+  const dateLabel = range === 'Wk' ? 'This Week' : range === 'Mo' ? `${now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : range === '6M' ? `${startDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} – ${now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : `${startDate.getFullYear()} – ${now.getFullYear()}`
 
-  const milestones = [
-    { label: 'Squat PR — 315 lb', date: 'Feb 2', icon: '🏋️', bold: '315 lb' },
-    { label: '14-day streak', date: 'Jan 28', icon: '🔥', bold: '14-day' },
-    { label: 'Bench volume +22%', date: 'Feb 6', icon: '📈', bold: '+22%' },
-    { label: 'Rep PR — Bench 185 × 9', date: 'Feb 8', icon: '🏆', bold: '185 × 9' },
-  ]
+  if (!hasData) {
+    return (
+      <div style={{ ...C, padding: 32, textAlign: 'center' }}>
+        <div style={{ fontSize: 40, marginBottom: 16 }}>📊</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: '#FFF', marginBottom: 8 }}>No Workout Data</div>
+        <div style={{ fontSize: 13, color: '#666', lineHeight: 1.5 }}>
+          Complete workouts to see your activity heatmap, strain trends, and highlights here.
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -832,11 +974,10 @@ function HistoricalView({ range }: { range: string }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
           <div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', letterSpacing: 1, marginBottom: 4 }}>CUMULATIVE STRAIN</div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: '#E5383B', lineHeight: 1 }}>142.6</div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: '#E5383B', lineHeight: 1 }}>{lastPt.toFixed(1)}</div>
           </div>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', marginTop: 2 }}>{dateLabel}</span>
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', marginBottom: 10 }}>+18% vs previous 30 days</div>
         <svg width="100%" height="100" viewBox={`0 0 ${lastX} 100`} preserveAspectRatio="none" style={{ display: 'block' }}>
           <defs>
             <linearGradient id="strainGrad" x1="0" y1="0" x2="0" y2="1">
@@ -857,8 +998,8 @@ function HistoricalView({ range }: { range: string }) {
           <circle cx={lastX} cy={lastY} r={4} fill="#E5383B" />
         </svg>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>Feb 1</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>Feb 28</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>{startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>{now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
         </div>
       </div>
 
@@ -874,13 +1015,12 @@ function HistoricalView({ range }: { range: string }) {
               }}>Strength Only</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: '#FFFFFF', lineHeight: 1 }}>48,200</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#444' }}>kg</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: '#FFFFFF', lineHeight: 1 }}>{Math.round(lastVolPt).toLocaleString()}</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#444' }}>lb</span>
             </div>
           </div>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', marginTop: 2 }}>{dateLabel}</span>
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', marginBottom: 10 }}>+12% vs previous 30 days</div>
         <svg width="100%" height="100" viewBox={`0 0 ${lastX} 100`} preserveAspectRatio="none" style={{ display: 'block' }}>
           <defs>
             <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
@@ -900,14 +1040,16 @@ function HistoricalView({ range }: { range: string }) {
           <circle cx={lastX} cy={lastVolY} r={4} fill="#FFFFFF" />
         </svg>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>Feb 1</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>Feb 28</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>{startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333' }}>{now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
         </div>
       </div>
 
       {/* ── Highlights / Milestones ── */}
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#444', letterSpacing: 1, marginBottom: 8, textTransform: 'uppercase' }}>HIGHLIGHTS</div>
-      {milestones.map((m, i) => (
+      {milestones.length === 0 ? (
+        <div style={{ padding: '12px 0', fontFamily: 'var(--font-mono)', fontSize: 11, color: '#444' }}>No PRs in this period. Keep training!</div>
+      ) : milestones.map((m, i) => (
         <div key={m.label} style={{
           display: 'flex', alignItems: 'center', gap: 10,
           padding: '12px 0',

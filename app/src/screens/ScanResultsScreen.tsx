@@ -89,34 +89,8 @@ export default function ScanResultsScreen() {
         <div style={{ width: 36 }} />
       </div>
 
-      {/* Floating pins on photo */}
-      <div style={{ flex: 1, position: 'relative', zIndex: 1 }}>
-        {scan.items.map((item, i) => {
-          const top = 20 + (i * 22) % 70
-          const left = 15 + (i * 31) % 65
-          return (
-            <div key={i} style={{
-              position: 'absolute', top: `${top}%`, left: `${left}%`,
-              display: 'flex', alignItems: 'center', gap: 6,
-              animation: `ccoCheckPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${i * 0.12}s both`,
-            }}>
-              <div style={{
-                width: 8, height: 8, borderRadius: '50%', background: '#FFF',
-                boxShadow: '0 0 8px rgba(255,255,255,0.4)',
-              }} />
-              <div style={{
-                padding: '5px 10px', borderRadius: 12,
-                background: 'rgba(10,10,10,0.75)', backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255,255,255,0.06)',
-                fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.85)',
-                whiteSpace: 'nowrap',
-              }}>
-                {item.name}
-              </div>
-            </div>
-          )
-        })}
-      </div>
+      {/* Photo area — pins removed (were random positions; would need AI coordinates to place accurately) */}
+      <div style={{ flex: 1, position: 'relative', zIndex: 1, minHeight: 120 }} />
 
       {/* Bottom frosted panel */}
       <div style={{

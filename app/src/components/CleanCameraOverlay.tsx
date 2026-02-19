@@ -7,11 +7,13 @@ interface CleanCameraOverlayProps {
   onRetake?: () => void
   onModeChange?: (mode: 'photo' | 'barcode' | 'search') => void
   activeMode?: 'photo' | 'barcode' | 'search'
+  /** Modes to show in the tab bar. Omit barcode to hide until implemented. */
+  modes?: ('photo' | 'barcode' | 'search')[]
   children?: ReactNode
 }
 
 export default function CleanCameraOverlay({
-  status, detectionLabel, onCapture, onRetake, onModeChange, activeMode = 'photo', children,
+  status, detectionLabel, onCapture, onRetake, onModeChange, activeMode = 'photo', modes = ['photo', 'barcode', 'search'], children,
 }: CleanCameraOverlayProps) {
   const isScanning = status === 'scanning'
   const isDone = status === 'detected'
@@ -247,7 +249,7 @@ export default function CleanCameraOverlay({
           {/* Mode tabs */}
           {onModeChange && (
             <div style={{ display: 'flex', justifyContent: 'center', gap: 28 }}>
-              {(['photo', 'barcode', 'search'] as const).map(m => (
+              {modes.map(m => (
                 <div
                   key={m}
                   onClick={() => onModeChange(m)}

@@ -126,8 +126,8 @@ export default function MealLogModal({ onClose }: { onClose: () => void }) {
       }
     } catch (err: any) {
       const name = err?.name || ''
-      if (name === 'NotAllowedError') setPhotoCameraError('Camera permission denied. Tap below to upload a photo.')
-      else setPhotoCameraError('Could not start camera. Tap below to upload a photo.')
+      if (name === 'NotAllowedError') setPhotoCameraError('Camera access denied. Tap "Try Again" or "Choose Photo" to upload.')
+      else setPhotoCameraError('Could not start camera. Tap "Choose Photo" to upload an image.')
     }
   }, [])
 
@@ -538,8 +538,8 @@ Be accurate. Use USDA standard portions. If quantity not specified, assume stand
 
           {/* ═══ AI DESCRIBE MODE ═══ */}
           {mode === 'ai' && (
-            <div>
-              <div style={{ position: 'relative', marginBottom: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div style={{ position: 'relative' }}>
                 <input
                   ref={inputRef}
                   type="text"
@@ -547,63 +547,79 @@ Be accurate. Use USDA standard portions. If quantity not specified, assume stand
                   onChange={e => setAiInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleAIParse()}
                   placeholder='e.g. "2 eggs, toast with avocado, black coffee"'
-                  style={{ ...inputStyle, paddingRight: 70 }}
+                  style={{
+                    ...inputStyle, paddingRight: 76, marginBottom: 0,
+                    fontSize: 15, paddingTop: 14, paddingBottom: 14,
+                  }}
                 />
                 <button type="button" onClick={handleAIParse}
                   disabled={!aiInput.trim() || aiLoading}
                   style={{
-                    position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-                    padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                    position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
+                    padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
                     background: aiInput.trim() && !aiLoading ? '#22C55E' : '#1A1A1A',
                     color: aiInput.trim() && !aiLoading ? '#000' : '#444',
-                    fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: 1,
+                    fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, letterSpacing: 1,
                     transition: 'all 0.15s',
                   }}>
-                  {aiLoading ? '...' : 'ANALYZE'}
+                  {aiLoading ? '…' : 'ANALYZE'}
                 </button>
               </div>
 
-              {/* Loading shimmer */}
+              {/* Loading */}
               {aiLoading && (
-                <div style={{ padding: 20, textAlign: 'center' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#22C55E', letterSpacing: 1, animation: 'pulse 1.5s ease infinite' }}>
-                    Analyzing your meal...
+                <div style={{ padding: '24px 0', textAlign: 'center' }}>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#22C55E', letterSpacing: 1 }}>
+                    Analyzing your meal…
                   </div>
                 </div>
               )}
 
               {/* AI Result */}
               {aiResult && !aiLoading && (
-                <div>
-                  <div style={{ ...cardStyle, marginBottom: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div style={{
+                    ...cardStyle, padding: 20,
+                    border: '1px solid rgba(34,197,94,0.15)',
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
                       <div>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#22C55E', letterSpacing: 1.5, marginBottom: 4 }}>AI RESULT</div>
-                        <div style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>{aiResult.name}</div>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: '#22C55E', letterSpacing: 2, marginBottom: 6 }}>AI RESULT</div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.3 }}>{aiResult.name}</div>
                       </div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 800, color: '#FFFFFF' }}>
-                        {aiResult.calories}
-                        <span style={{ fontSize: 10, color: '#444', fontWeight: 600 }}> cal</span>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 800, color: '#FFFFFF', lineHeight: 1 }}>{aiResult.calories}</div>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#666', letterSpacing: 0.5 }}>calories</div>
                       </div>
                     </div>
 
-                    {/* Macros row */}
-                    <div style={{ display: 'flex', gap: 16, marginBottom: 14 }}>
-                      <MacroChip label="Protein" value={`${aiResult.protein}g`} color="#E5383B" />
-                      <MacroChip label="Carbs" value={`${aiResult.carbs}g`} color="#22C55E" />
-                      <MacroChip label="Fat" value={`${aiResult.fat}g`} color="#2563EB" />
-                      <MacroChip label="Fiber" value={`${aiResult.fiber}g`} color="#888888" />
+                    {/* Macro breakdown grid */}
+                    <div style={{
+                      display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12,
+                      padding: '14px 0', borderTop: '1px solid #1A1A1A', borderBottom: '1px solid #1A1A1A',
+                    }}>
+                      {[
+                        { label: 'Protein', value: aiResult.protein, color: '#E5383B', unit: 'g' },
+                        { label: 'Carbs', value: aiResult.carbs, color: '#22C55E', unit: 'g' },
+                        { label: 'Fat', value: aiResult.fat, color: '#2563EB', unit: 'g' },
+                        { label: 'Fiber', value: aiResult.fiber, color: '#888', unit: 'g' },
+                      ].map(m => (
+                        <div key={m.label} style={{ textAlign: 'center' }}>
+                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 800, color: m.color }}>{m.value}{m.unit}</div>
+                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#555', letterSpacing: 0.5, marginTop: 2 }}>{m.label}</div>
+                        </div>
+                      ))}
                     </div>
 
-                    {/* Micro breakdown */}
+                    {/* Micros (if any) */}
                     {aiResult.micros && Object.keys(aiResult.micros).length > 0 && (
-                      <div>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333', letterSpacing: 1.5, marginBottom: 8 }}>MICRONUTRIENTS</div>
+                      <div style={{ paddingTop: 12 }}>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: '#444', letterSpacing: 1.5, marginBottom: 8 }}>MICRONUTRIENTS</div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {Object.entries(aiResult.micros).filter(([, v]) => v && v > 0).map(([k, v]) => (
                             <span key={k} style={{
-                              padding: '3px 8px', borderRadius: 6,
-                              background: '#111', border: '1px solid #1A1A1A',
+                              padding: '4px 10px', borderRadius: 8,
+                              background: 'rgba(255,255,255,0.03)', border: '1px solid #1A1A1A',
                               fontFamily: 'var(--font-mono)', fontSize: 10, color: '#888',
                             }}>
                               {MICRO_LABELS[k] || k}: {typeof v === 'number' && v < 10 ? v.toFixed(1) : Math.round(v as number)}{MICRO_UNITS[k] || ''}

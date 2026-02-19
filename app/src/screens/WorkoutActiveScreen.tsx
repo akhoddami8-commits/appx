@@ -22,6 +22,14 @@ const HR_ZONES = [
 function getZone(hr: number) { return HR_ZONES.find(z => hr >= z.min && hr < z.max) ?? HR_ZONES[0] }
 function fmt(s: number) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
 
+/** Real strain from volume (weight × reps), normalized to fitness level. */
+function computeStrainFromSet(weight: number, reps: number, bodyScore: number): number {
+  const volume = weight * reps
+  const baseStrain = 0.2 + Math.min(0.6, volume / 2500)
+  const fitnessFactor = 1 + (100 - Math.max(20, bodyScore)) / 200
+  return Math.min(1.2, baseStrain * fitnessFactor)
+}
+
 const SET_TYPE_DISPLAY: Record<string, { l: string; c: string }> = {
   warmup: { l: 'W', c: '#F59E0B' },
   working: { l: 'S', c: '#22C55E' },
@@ -35,6 +43,8 @@ export default function WorkoutActiveScreen() {
   const dispatch = useAppDispatch()
 
   const workout   = useAppSelector(s => s.workout.activeWorkout)
+  const recentWorkouts = useAppSelector(s => s.workout.recentWorkouts)
+  const bodyScore = useAppSelector(s => s.recovery.bodyScore)
   const exercises = workout?.exercises ?? []
   const currentIdx = useAppSelector(s => s.workout.currentExerciseIndex)
   const elapsed   = useAppSelector(s => s.workout.elapsedSeconds)
@@ -72,6 +82,25 @@ export default function WorkoutActiveScreen() {
   const totalSetsAll = useMemo(() => {
     let c = 0, t = 0; exercises.forEach(ex => { t += ex.sets.length; c += ex.sets.filter(s => s.completed).length }); return { c, t }
   }, [exercises, completedSets])
+
+  /** Last completed set per exercise from workout history (most recent first) */
+  const lastSetByExercise = useMemo(() => {
+    const map = new Map<string, { weight: number; reps: number; date: string }>()
+    const completed = [...recentWorkouts].filter(w => w.status === 'completed')
+      .sort((a, b) => new Date(b.completedAt || b.startedAt || 0).getTime() - new Date(a.completedAt || a.startedAt || 0).getTime())
+    for (const w of completed) {
+      const dateStr = (w.completedAt || w.startedAt || '').split('T')[0]
+      for (const ex of w.exercises) {
+        const eid = ex.exerciseId || ex.exercise?.id
+        if (!eid || map.has(eid)) continue
+        const completedSets = ex.sets.filter(s => s.completed && s.weight != null && s.reps != null)
+        const lastSet = completedSets[completedSets.length - 1]
+        if (lastSet) map.set(eid, { weight: lastSet.weight!, reps: lastSet.reps!, date: dateStr })
+      }
+    }
+    return map
+  }, [recentWorkouts])
+
   // ── Elapsed timer ──
   useEffect(() => {
     const t = setInterval(() => dispatch(tickElapsed()), 1000)
@@ -138,8 +167,9 @@ export default function WorkoutActiveScreen() {
     const curSet = currentExercise?.sets[completedSets]
     const w = curSet?.weight ?? 185
     const r = curSet?.reps ?? 8
-    dispatch(logSet({ weight: w, reps: r }))
-    dispatch(addStrain(0.4 + Math.random() * 0.3))
+    const strainDelta = computeStrainFromSet(w, r, bodyScore || 70)
+    dispatch(logSet({ weight: w, reps: r, strainDelta }))
+    dispatch(addStrain(strainDelta))
     if (Math.random() > 0.85) {
       setPrFlash(`Rep PR — ${currentExercise?.exercise.name}`)
       setTimeout(() => setPrFlash(null), 4000)
@@ -375,16 +405,24 @@ export default function WorkoutActiveScreen() {
                   <span style={{ color: '#444', fontSize: 18, cursor: 'pointer' }}>•••</span>
                 </div>
 
-                {/* LAST ghost row */}
-                <div style={{
-                  background: 'rgba(255,255,255,0.02)', border: '1px dashed #1A1A1A', borderRadius: 8,
-                  padding: '8px 12px', marginBottom: 12,
-                }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333333', letterSpacing: 1 }}>LAST</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#444444', marginLeft: 8 }}>
-                    185 × 8 × {exTotal} sets · Feb 6
-                  </span>
-                </div>
+                {/* LAST ghost row — real history or First time */}
+                {(() => {
+                  const eid = ex.exerciseId || ex.exercise?.id
+                  const last = eid ? lastSetByExercise.get(eid) : null
+                  return (
+                    <div style={{
+                      background: 'rgba(255,255,255,0.02)', border: '1px dashed #1A1A1A', borderRadius: 8,
+                      padding: '8px 12px', marginBottom: 12,
+                    }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#333333', letterSpacing: 1 }}>LAST</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#444444', marginLeft: 8 }}>
+                        {last
+                          ? `${last.weight} × ${last.reps}${exTotal > 0 ? ` · ${exTotal} sets` : ''} · ${last.date ? new Date(last.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}`
+                          : 'First time'}
+                      </span>
+                    </div>
+                  )
+                })()}
 
                 {/* ═══ Active Exercise: TUT Ring + HR Box ═══ */}
                 {isActive && (
@@ -490,6 +528,14 @@ export default function WorkoutActiveScreen() {
                       ♥ {hr} bpm · Rested {fmt(restTime)}
                     </div>
                   </div>
+                )}
+
+                {isActive && phase === 'rest' && (
+                  <button type="button" onClick={e => { e.stopPropagation(); handleRestDone(); handleGo() }} style={{
+                    width: '100%', marginBottom: 12, padding: '10px 0', borderRadius: 10,
+                    background: 'transparent', border: '1px solid #444', color: '#888',
+                    fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                  }}>Skip Rest</button>
                 )}
 
                 {/* PR Flash */}

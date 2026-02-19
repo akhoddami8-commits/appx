@@ -46,6 +46,14 @@ const initialState: WorkoutState = {
 
 let setCounter = 100
 
+/** Real strain from volume (sets × reps × weight), normalized. No random. */
+function computeStrainFromSet(weight: number, reps: number, bodyScore = 70): number {
+  const volume = weight * reps
+  const baseStrain = 0.2 + Math.min(0.6, volume / 2500)
+  const fitnessFactor = 1 + (100 - Math.max(20, bodyScore)) / 200
+  return Math.min(1.2, baseStrain * fitnessFactor)
+}
+
 const workoutSlice = createSlice({
   name: 'workout',
   initialState,
@@ -113,7 +121,7 @@ const workoutSlice = createSlice({
       state.lastCompletedWorkout = null
     },
 
-    logSet(state, action: PayloadAction<{ weight: number; reps: number; rpe?: number }>) {
+    logSet(state, action: PayloadAction<{ weight: number; reps: number; rpe?: number; strainDelta?: number }>) {
       if (!state.activeWorkout) return
       const ex = state.activeWorkout.exercises[state.currentExerciseIndex]
       if (!ex) return
@@ -125,8 +133,9 @@ const workoutSlice = createSlice({
       set.completed = true
       // Update workout calories & strain incrementally
       state.activeWorkout.caloriesBurned += Math.round(action.payload.weight * action.payload.reps * 0.05)
+      const strainDelta = action.payload.strainDelta ?? computeStrainFromSet(action.payload.weight, action.payload.reps)
       state.activeWorkout.strainAdded = Math.min(
-        state.activeWorkout.strainAdded + 0.3 + Math.random() * 0.4,
+        state.activeWorkout.strainAdded + strainDelta,
         21
       )
       // Activate rest timer

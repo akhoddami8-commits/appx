@@ -76,11 +76,11 @@ export default function FoodScannerScreen() {
     } catch (err: any) {
       const name = err?.name || ''
       if (name === 'NotAllowedError') {
-        setCameraError('Camera permission denied. Tap the photo button below to upload instead.')
+        setCameraError('Camera access was denied. Tap "Try Again" to re-request permission, or "Choose Photo" to upload from your gallery.')
       } else if (name === 'NotFoundError') {
-        setCameraError('No camera found. Use the photo button below.')
+        setCameraError('No camera found. Use "Choose Photo" to upload an image instead.')
       } else {
-        setCameraError('Could not start camera. Use the photo button below.')
+        setCameraError('Could not start camera. Use "Choose Photo" to upload an image instead.')
       }
     }
   }, [])
@@ -252,6 +252,7 @@ Use USDA values. Round to nearest integer. Each item should be a distinct food v
         onRetake={handleRetake}
         onModeChange={handleModeChange}
         activeMode={mode}
+        modes={['photo', 'search']}
       >
         {!capture ? (
           <>
@@ -263,18 +264,20 @@ Use USDA values. Round to nearest integer. Each item should be a distinct food v
                 alignItems: 'center', justifyContent: 'center', background: '#0A0A0A', gap: 16, padding: 32,
               }}>
                 {cameraError ? (
-                  <>
-                    <div style={{ fontSize: 40 }}>📷</div>
-                    <div style={{ color: '#888', fontSize: 14, textAlign: 'center', lineHeight: 1.5 }}>{cameraError}</div>
-                    <button type="button" onClick={handlePickPhoto} style={{
-                      padding: '12px 24px', background: '#22C55E', border: 'none', borderRadius: 10,
-                      color: '#000', fontWeight: 700, fontSize: 14, cursor: 'pointer',
-                    }}>Choose Photo</button>
-                    <button type="button" onClick={startCamera} style={{
-                      padding: '8px 16px', background: 'transparent', border: '1px solid #333',
-                      borderRadius: 8, color: '#888', fontSize: 12, cursor: 'pointer',
-                    }}>Retry Camera</button>
-                  </>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, maxWidth: 280 }}>
+                    <div style={{ fontSize: 48, opacity: 0.6 }}>📷</div>
+                    <div style={{ color: '#AAA', fontSize: 15, textAlign: 'center', lineHeight: 1.5 }}>{cameraError}</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', alignItems: 'center' }}>
+                      <button type="button" onClick={handlePickPhoto} style={{
+                        width: '100%', maxWidth: 220, padding: '14px 24px', background: '#22C55E', border: 'none', borderRadius: 12,
+                        color: '#000', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                      }}>Choose Photo</button>
+                      <button type="button" onClick={startCamera} style={{
+                        width: '100%', maxWidth: 220, padding: '12px 20px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
+                        borderRadius: 10, color: '#FFF', fontSize: 13, cursor: 'pointer',
+                      }}>Try Again</button>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <div style={{ width: 32, height: 32, border: '2px solid #555', borderTopColor: '#22C55E', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />

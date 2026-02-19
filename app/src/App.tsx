@@ -66,6 +66,7 @@ const HeadToHeadScreen = lazy(() => import('./screens/HeadToHeadScreen'))
 const MemberProfileScreen = lazy(() => import('./screens/MemberProfileScreen'))
 const GroupChatScreen = lazy(() => import('./screens/GroupChatScreen'))
 const MorningCheckInModal = lazy(() => import('./components/MorningCheckInModal'))
+const AuthWhoopCallbackScreen = lazy(() => import('./screens/AuthWhoopCallbackScreen'))
 
 function LazyFallback() {
   return (
@@ -82,7 +83,7 @@ function LazyFallback() {
   )
 }
 
-const fullScreenPrefixes = ['/workout', '/sleep', '/settings', '/post-workout', '/vitals', '/dashboard', '/train/', '/activity', '/strain', '/mission', '/programs', '/fuel/scan', '/crew/']
+const fullScreenPrefixes = ['/workout', '/sleep', '/settings', '/post-workout', '/vitals', '/dashboard', '/train/', '/activity', '/strain', '/mission', '/programs', '/fuel/scan', '/crew/', '/auth/']
 
 function AppContent() {
   const location = useLocation()
@@ -188,6 +189,8 @@ function AppContent() {
           <Route path="/fuel/scan/results" element={<ScanResultsScreen />} />
           <Route path="/fuel/scan/adjust" element={<AdjustMealScreen />} />
           <Route path="/fuel/scan/logged" element={<ScanLoggedScreen />} />
+          {/* OAuth callbacks (no layout) */}
+          <Route path="/auth/whoop/callback" element={<AuthWhoopCallbackScreen />} />
           {/* Community / Crew */}
           <Route path="/crew/new" element={<CommunityJoinScreen />} />
           <Route path="/crew/new/group" element={<CreateGroupScreen />} />
